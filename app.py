@@ -9,7 +9,7 @@ if len(sys.argv)==5:
 mutex=ctypes.windll.kernel32.CreateMutexW(None,False,'Local\CometTailGui')
 if ctypes.windll.kernel32.GetLastError()==183: sys.exit()
 root=tk.Tk()
-root.title('Comet Tail 0.1.0 · Messreihen')
+root.title('Comet Tail 0.2.0 · Messreihen')
 base=Path(__file__).parent
 root.iconbitmap(str(base/'comet.ico'))
 p=ttk.Frame(root,padding=18)
@@ -44,4 +44,141 @@ for i,(title,fn) in enumerate([('Datei laden',load),('Berechnen',run),('Hilfe ·
 root.bind('<F1>',lambda e:os.startfile(base/'index.html'))
 ttk.Label(p,textvariable=result,justify='left',width=70).grid(row=7,columnspan=3,sticky='w')
 root.minsize(630,550)
+import threading,queue,time,csv
+from science import analyze,model
+def laboratory():
+    w=tk.Toplevel(root)
+    w.title('Comet Tail 0.2.0 · FITS und Modelle')
+    box=ttk.Frame(w,padding=14)
+    box.pack(fill='both',expand=True)
+    box.columnconfigure(0,weight=1)
+    def label(s):
+        ttk.Label(box,text=s,wraplength=650).grid(sticky='w',pady=4)
+    def entry(s):
+        e=ttk.Entry(box,width=75)
+        e.insert(0,s)
+        e.grid(sticky='ew')
+        return e
+    label('FITS-Serie · Startzentrum x y in Pixeln ab 0 · optional Prüfperiode in Stunden und Toleranz in Sekunden')
+    center=entry('')
+    label('Knotensuche optional · Bildwinkel in Grad, Endabstand in Pixeln, km/Pixel · z. B. 337.5 1800 353')
+    knot=entry('')
+    masters=['','']
+    def choose(i):
+        masters[i]=filedialog.askopenfilename(parent=w)
+        buttons[i].configure(text=names[i]+' · '+(Path(masters[i]).name if masters[i] else 'ohne'))
+    names=['Masterdark','Korrigiertes Masterflat']
+    buttons=[]
+    for i in range(2):
+        buttons.append(ttk.Button(box,text=names[i]+' · ohne',command=lambda i=i:choose(i)))
+        buttons[-1].grid(sticky='w')
+    status=tk.StringVar()
+    def start():
+        try:
+            track=tuple(map(float,knot.get().split()))
+            if track and (len(track)!=3 or not 430<=track[1]<=30000 or track[2]<=0):
+                raise ValueError('Winkel, Endabstand 430–30000 und km/Pixel prüfen')
+            vals=center.get().split()
+            x,y=map(int,vals[:2])
+            if len(vals) not in [2,4] or min(x,y)<0:raise ValueError('x y oder x y Stunden Sekunden')
+            trial=tuple(map(float,vals[2:]))
+        except Exception as e:
+            status.set(str(e));return
+        paths=list(map(Path,filedialog.askopenfilenames(parent=w,title='FITS einer Serie ohne Kopien auswählen')))
+        if len(paths)<2:return status.set('Mindestens zwei Dateien auswählen')
+        cal=masters.copy()
+        q=queue.Queue()
+        starttime=time.monotonic()
+        def work():
+            try:q.put(('done',analyze(paths,(x,y),cal,trial,lambda i,n:q.put(('progress',(i,n))),track)))
+            except Exception as e:q.put(('error',str(e)))
+        def poll():
+            while not q.empty():
+                kind,val=q.get()
+                if kind=='progress':
+                    i,n=val
+                    bar['value']=100*i/n
+                    status.set(f'{i}/{n} · noch etwa {(time.monotonic()-starttime)*(n-i)/i:.0f} s')
+                else:
+                    go.configure(state='normal')
+                    if kind=='error':status.set('Comet Tail · '+val);return
+                    text,rows=val[:2]
+                    if len(val)==3:
+                        show_track(*val[2],text)
+                    status.set(text)
+                    f=filedialog.asksaveasfilename(parent=w,defaultextension='.csv')
+                    if f:
+                        try:
+                            with open(f,'x',newline='',encoding='utf-8-sig') as stream:
+                                writer=csv.writer(stream,delimiter=';')
+                                writer.writerow(['mid','x','y','peak','inner_deg','outer_deg']+[f'{r}_{k*5}' for r in ['inner','outer'] for k in range(72)])
+                                writer.writerows(rows)
+                        except OSError as e:messagebox.showerror('Comet Tail',str(e),parent=w)
+                    return
+            w.after(150,poll)
+        go.configure(state='disabled')
+        status.set('Lese Aufnahmezeiten …')
+        threading.Thread(target=work,daemon=True).start()
+        poll()
+    go=ttk.Button(box,text='FITS auswählen, auswerten und CSV speichern',command=start)
+    go.grid(sticky='ew',pady=6)
+    bar=ttk.Progressbar(box)
+    bar.grid(sticky='ew')
+    ttk.Label(box,textvariable=status,wraplength=640).grid(sticky='w')
+    label('Modellszenario · Sekunden, Startgeschwindigkeit, Relaxationszeit [s], Windvektor und Kometenvektor [km/s], Messachse (Einheitsvektor), Periode [h], Expansion [km/s], Radius [km]. Dezimalpunkt verwenden.')
+    line=entry('600 10 900 400 0 0 20 0 0 1 0 0 8 0.5 500')
+    answer=tk.StringVar()
+    def compute():
+        try: answer.set(model(line.get()))
+        except Exception:answer.set('Bitte 15 Zahlen, normierte Achse und positive Zeitkonstanten prüfen.')
+    ttk.Button(box,text='Wind und Spiraljet berechnen',command=compute).grid(sticky='ew')
+    ttk.Label(box,textvariable=answer).grid(sticky='w')
+ttk.Button(p,text='FITS-Serie · Periodenprüfung · Wind und Spiraljet',command=laboratory).grid(row=8,columnspan=3,sticky='ew')
+def view_report(title):
+    from tkinter.scrolledtext import ScrolledText
+    w=tk.Toplevel(root)
+    w.title('Comet Tail 0.2.0 · '+title)
+    text=ScrolledText(w,width=90,height=33,wrap='word',font=('Segoe UI',11),padx=16,pady=10)
+    text.pack(fill='both',expand=True)
+    text.tag_configure('head',font=('Segoe UI',15,'bold'),foreground='#12526b')
+    text.photos=[]
+    return text
+
+def show_track(m,values,times,result):
+    import numpy as np
+    text=view_report('Knotenprüfung')
+    text.insert('end','Wandert ein Knoten vom Kern weg?\n','head')
+    text.insert('end',result+'\n\n')
+    chart=tk.Canvas(text,width=660,height=300,bg='#081e38',highlightthickness=0)
+    a=np.uint8(np.clip(105+26*values,0,255))
+    raw=a[np.linspace(0,len(a)-1,230).astype(int)[:,None],np.linspace(0,a.shape[1]-1,570).astype(int)]
+    photo=tk.PhotoImage(data=b'P6\n570 230\n255\n'+np.repeat(raw[:,:,None],3,axis=2).tobytes(),format='PPM')
+    text.photos.append(photo)
+    chart.create_image(70,25,anchor='nw',image=photo)
+    chart.create_text(350,12,text='Abstand zum Kern in Pixeln →',fill='white')
+    chart.create_text(33,130,text='Bildfolge ↓',fill='white')
+    for xpos,val in [(70,100),(610,100+3*(a.shape[1]-1))]:
+        chart.create_text(xpos,275,text=str(val),fill='white')
+    chart.create_line(*[coord for j,t in enumerate(times) for coord in (70+569*((m['start']-100)+(m['end']-m['start'])*t/times[-1])/(3*(a.shape[1]-1)),25+229*j/(len(times)-1))],fill='#ffd15a',width=2,dash=(5,4))
+    text.window_create('end',window=chart)
+    text.insert('end','\nGelb markiert die beste Testspur. Helle Bereiche sind lokale Überschüsse. Die Zeilen entsprechen den Bildern, auch bei Zeitlücken. Eine nach rechts unten verlaufende Struktur kann sich vom Kern entfernen. Prüfe immer Sternspuren und die Originalbilder.')
+    text.configure(state='disabled')
+
+def examples():
+    import json
+    text=view_report('Beobachtungsbeispiele')
+    folder=base/'examples'
+    for block in json.loads((folder/'examples.json').read_text(encoding='utf8')):
+        text.insert('end',block['title']+'\n','head')
+        text.insert('end',block['body']+'\n')
+        if block.get('image'):
+            photo=tk.PhotoImage(file=str(folder/block['image']))
+            text.photos.append(photo)
+            text.image_create('end',image=photo)
+        text.insert('end','\n\n')
+    text.configure(state='disabled')
+ttk.Button(p,text='Beobachtungsbeispiele · Winkel und Knoten verstehen',command=examples).grid(row=9,columnspan=3,sticky='ew')
 root.mainloop()
+
+
+

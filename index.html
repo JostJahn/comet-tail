@@ -11,9 +11,9 @@ a{color:#ffcb88}img{float:right;width:16%}pre{padding:1em;background:#102e50;ove
 small{letter-spacing:.1em}section{border-top:1px solid #416181;margin-top:2em}
 </style>
 <img src="comet.ico" alt="Komet mit zwei Schweifen">
-<small>BEOBACHTUNG · VERSION 0.1.0</small>
+<small>BEOBACHTUNG · VERSION 0.2.0</small>
 <h1>Comet Tail</h1>
-<p>Wie schnell wandert ein Knoten vom Kern weg? Wie ändert sich die Richtung eines Jets? Das Windows-Programm passt Geraden an vorbereitete Messpunkte an. Die getrennten Python-Skripte dienen der experimentellen FITS-Auswertung. Diese Entwicklungsversion liest in der GUI ausschließlich Textdaten.</p>
+<p>Wie schnell wandert ein Knoten vom Kern weg? Wie ändert sich die Richtung eines Jets? Das Windows-Programm passt Geraden an vorbereitete Messpunkte an. Die GUI verarbeitet Textreihen und unkomprimierte 2D-FITS. Die Schaltfläche für Beobachtungsbeispiele zeigt die Auswertung direkt im Programm.</p>
 <section>
 <h2>Eine Messreihe auswerten</h2>
 <p>Wähle ein klar wiedererkennbares Detail. Registriere alle Bilder auf das Helligkeitszentrum der Koma und richte sie gleich aus. Lege eine feste Achse in der Himmelsebene fest. Miss entlang dieser Achse mit Vorzeichen. Verwende für die Richtung den Positionswinkel von Norden über Osten. Löse den Sprung über 360° auf, etwa mit 358°, 361°, 364°. Gibt es mehrere plausible Umläufe zwischen zwei Bildern, teste jede Zuordnung getrennt.</p>
@@ -26,6 +26,10 @@ small{letter-spacing:.1em}section{border-top:1px solid #416181;margin-top:2em}
 CometTail-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART</pre>
 </section>
 <section>
+<h2>FITS, Kalibrierung und Knoten</h2>
+<p>Öffne „FITS-Serie“ und gib das ungefähre Zentrum des ersten Bildes als zwei ganze Zahlen ein, vom ersten Pixel (0, 0) aus. Die Auswahl wird nach Belichtungsmitte sortiert. Die Suche folgt dem geglätteten Maximum innerhalb von ±32 Pixeln. Verwende nur dieselbe Ausrichtung, Temperatur, Verstärkung und Binning. Ein optionales Masterdark muss die gleiche Belichtungszeit haben. Das optionale Flat muss bereits von seinem Dunkelsignal befreit sein. Prüfe beides vor der Auswahl. Die Software subtrahiert das Dark und dividiert durch das auf Median eins normierte Flat.</p>
+<p>Für die Periodenprüfung ergänze hinter dem Zentrum die vermutete Periode in Stunden und die Paarungstoleranz in Sekunden. Das Programm vergleicht Helligkeitsprofile von 20 bis unter 45 Pixeln für alle passenden Paare. Ein hoher Korrelationswert ist auch bei unbewegten Strukturen möglich. Eine einzelne Ähnlichkeit beweist keine Rotation.</p>
+<p>Für die Knotensuche trage in die zweite Zeile den Bildwinkel, den letzten Abstand in Pixeln und den Maßstab in km/Pixel ein. Bei leerem Feld bleibt die Suche aus. Der Streifen muss mit 105 Pixeln Rand auf beiden Seiten in alle Bilder passen. Die GUI untersucht eine gerade Achse. Bei gekrümmtem Schweif sind kürzere Abschnitte und mehrere Winkel zu vergleichen. Nach der Verarbeitung öffnet sich das Weg-Zeit-Diagramm im Programm. Der CSV-Export enthält Zeiten, Zentren, Spitzenwerte, Sektorwinkel und Ringprofile. Bildwinkel laufen von rechts zur steigenden Zeilennummer. Die GUI verwendet Ringzonen von 20 bis unter 45 und 45 bis unter 90 Pixeln. Für den weiter außen liegenden Schweif zeigen die Archivbeispiele zusätzlich 40 bis unter 90 und 90 bis unter 175 Pixel.</p>
 <h2>Vom Rohbild zur Struktur</h2>
 <p>Prüfe Beobachtercode, UTC-Zeitsystem, Filter, Binning und Belichtungsdauer. Ein Ortsdatum im Dateinamen kann vor dem UTC-Datum liegen. Nutze Bias, Dark und Flat entsprechend Kamera und Aufnahmezustand. Ermittle die Orientierung astrometrisch und überprüfe die Skala an Sternabständen. Bei langen Belichtungen begrenzt die Bewegungsunschärfe das räumliche Auflösungsvermögen.</p>
 <p>Das experimentelle Skript folgt dem geglätteten Maximum in einem Suchfenster. Es zieht einen äußeren Median ab, normiert die zentrale Helligkeit und stapelt drei aufeinanderfolgende Gruppen separat. Vom Stapel wird für jeden ganzzahligen Radius der Median des Rings subtrahiert. In zwei Ringzonen werden die Medianreste je 5° verglichen. Diese Winkel laufen im Detektorbild von rechts nach unten. Vor einem Vergleich zwischen Nächten ist eine WCS-Transformation erforderlich.</p>
@@ -41,7 +45,7 @@ CometTail-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART</pre>
 <h2>Staub, Ionen und Sonnenwind</h2>
 <p>Für Staub beschreibt β das Verhältnis von Strahlungsdruck zu Sonnengravitation. In einem einfachen Finson-Probstein-Modell wird die Sonnenanziehung mit 1−β multipliziert. Synchronen verbinden gleichzeitige Freisetzungen, Syndynen gleiche β-Werte. Variiere Auswurfzeit, Korngröße und Startgeschwindigkeit und projiziere die Bahnen auf den beobachteten Himmel. Ein einzelnes Bild trennt diese Größen selten eindeutig.</p>
 <p>Für Plasma verfolge Knoten in einem Weg-Zeit-Diagramm entlang der lokalen Schweifachse. Teste zusätzlich zur Geraden eine Beschleunigung und prüfe, ob derselbe Knoten über mehrere Bilder erhalten bleibt. Die relative Anströmung ist die vektorielle Differenz aus lokalem Sonnenwind und Kometengeschwindigkeit. Projektion, Magnetfeld und die Aufnahme neu gebildeter Ionen verändern das Signal. Eine Messung bei der Erde erfordert eine räumliche und zeitliche Zuordnung zum Kometen.</p>
-<p>Das Eingabefeld für Wind berechnet nur die Vergleichsstrecke bei gleichförmiger Bewegung. 400 km/s sind ein frei änderbarer Szenariowert. Ein lokales Plasmamodell, Ephemeridenabruf und eine Bestimmung der Auswurfgeschwindigkeit am Kern sind noch offen.</p>
+<p>Das Eingabefeld im Hauptfenster berechnet nur die Vergleichsstrecke bei gleichförmiger Bewegung. 400 km/s sind ein frei änderbarer Szenariowert. Im Modellfenster relaxiert die projizierte Geschwindigkeit gegen die relative Windkomponente mit frei gewählter Zeitkonstante. Alle Vektoren müssen im selben kartesischen System stehen. Der Jet rotiert frontal bei gleichförmiger Expansion. Ein lokales Plasmamodell, Ephemeridenabruf und eine Bestimmung der Auswurfgeschwindigkeit am Kern sind noch offen.</p>
 </section>
 <section>
 <h2>Beobachtungen und Literatur</h2>

@@ -1,11 +1,11 @@
-# Comet Tail 0.1.0
+# Comet Tail 0.2.0
 
 Experimentelle Windows-Anwendung für vorbereitete Messreihen von Koma und Schweif.
 Dokumentation, Literatur und Beispiel in index.html. Das Programm bestimmt eine projizierte lineare Bewegung und eine Winkelrate. Es ermittelt keine gesicherte Kernrotation. Der Windwert dient einem Wegvergleich.
 
 ## Lokaler Build
 Python 3.11 mit Tk, PyInstaller und Inno Setup 6 verwenden.
-Mit python -m unittest testen, dann pyinstaller --noconfirm --clean CometTail.spec ausführen.
+NumPy für die App sowie Astropy für die FITS-Referenztests installieren. Mit python -m unittest testen, dann pyinstaller --noconfirm --clean CometTail.spec ausführen.
 Vor einem Release zuerst die Anwendung signieren, dann iscc setup.iss ausführen und das Setup signieren.
 Keine Rohdaten oder Binärpakete im Repository.
 
@@ -15,3 +15,8 @@ Separates Python-Skript mit numpy, scipy, astropy und Pillow. Aufruf mit python 
 ## Modellfunktionen in dynamics.py
 wind_path integriert dv/dt = (u−v)/τ. Die Zielgeschwindigkeit u ergibt sich durch Projektion des relativen Sonnenwindvektors auf die Messachse. τ ist ein freier Parameter. Dies ist ein vereinfachtes Szenario, keine MHD-Simulation. Es werden keine externen Windwerte abgerufen.
 spiral berechnet einen gleichförmig rotierenden Jet bei Blick entlang der Drehachse und konstanter Expansion. recurrence vergleicht Winkelprofile für vorgegebene Perioden und liefert die Zahl passender Paare sowie ihre mittlere Korrelation. Ein Maximum allein beweist keine Kernrotation. Diese Funktionen sind separat von der Windows-Oberfläche verwendbar.
+
+
+## 0.2.0 · Messungen und Kontrollversuche
+Die GUI enthält FITS-Import und CSV-Export, Dark- und Flat-Korrektur, Prüfung einer Periode an Ringprofilen, das Wind- und Spiralmodell sowie die Suche nach linearen Spuren im Schweif. Lokale Beispiele in examples zeigen die X09-Beobachtungen und zwei künstliche Vergleichsdaten. Die Messung erfolgt in Bildkoordinaten, die Kameraorientierung muss während einer Serie konstant bleiben. Der Suchwinkel läuft von rechts zur steigenden Zeilennummer. Die Zeit bezieht sich auf DATE-OBS plus halbe Belichtung. Die Programme führen keine automatische Astrometrie durch.
+Bei der manuellen Auswahl keine gestackten Kopien derselben Aufnahme verwenden. Die GUI lädt unkomprimierte primäre FITS-Bilder mit zwei Achsen. Spurwerte sind heuristische Diagnosen. Unbestätigte Testgeschwindigkeiten dürfen nicht als Gas- oder Windgeschwindigkeiten interpretiert werden.

@@ -1,0 +1,62 @@
+[
+  {
+    "title": "Was bedeuten 337,5°?",
+    "body": "Der Kometenkopf ist der Ausgangspunkt. Der hellste Abschnitt des Rings liegt zwischen 335° und 340°. Die Mitte dieses Abschnitts ist 337,5°, also 22,5° oberhalb der Richtung nach rechts. Das ist die Lage im dargestellten Bild. Der Wert sagt weder, dass sich der Kern um 337,5° gedreht hat, noch wie schnell etwas fliegt. Erst die Ausrichtung an Sternen liefert einen Positionswinkel am Himmel.",
+    "image": "angle.png"
+  },
+  {
+    "title": "Knoten erkennen",
+    "body": "Ein Knoten ist eine örtlich begrenzte Aufhellung im Schweif. Wandert dieselbe Aufhellung vom Kern weg, sollte sie im Weg-Zeit-Bild von links oben nach rechts unten verlaufen. Jede Zeile steht für eine Aufnahme. Helle Bereiche sind lokale Überschüsse nach Abzug des Umfelds. Die gelbe Linie ist der beste getestete Verlauf, auch wenn keine echte Bewegung nachweisbar ist. Zeitlücken gehen mit ihrer tatsächlichen Dauer ein.",
+    "image": null
+  },
+  {
+    "title": "SWAN · 12. September 2025 · X09",
+    "body": "12.09. 23:30:07 bis 13.09. 00:16:46 UTC. Maßstab etwa 353.1 km/Pixel. Kein gesicherter Knoten. Die beste auswärts gerichtete Testspur führt von 298 auf 484 Pixel in 2799.3 s. In 4 von 129 Bildern liegt ein lokaler Überschuss ohne gleich starke seitliche Störung vor. Spurwert 0.42, Gegenrichtung 2.51. Die Testgerade entspricht 23.46 km/s. Das ist keine bestätigte Materialgeschwindigkeit. Die Gegenrichtung passt besser. Sternspuren sind eine mögliche Erklärung.",
+    "image": "sw12.png"
+  },
+  {
+    "title": "SWAN · 18. September 2025 · X09",
+    "body": "18.09. 23:16:10 bis 18.09. 23:57:56 UTC. Maßstab etwa 294.6 km/Pixel. Kein gesicherter Knoten. Die beste auswärts gerichtete Testspur führt von 439 auf 883 Pixel in 2505.2 s. In 6 von 104 Bildern liegt ein lokaler Überschuss ohne gleich starke seitliche Störung vor. Spurwert 0.55, Gegenrichtung 1.65. Die Testgerade entspricht 52.22 km/s. Das ist keine bestätigte Materialgeschwindigkeit. Die Gegenrichtung passt besser. Sternspuren sind eine mögliche Erklärung.",
+    "image": "sw18.png"
+  },
+  {
+    "title": "SWAN · 20. September 2025 · X09",
+    "body": "20.09. 23:15:46 bis 21.09. 00:09:35 UTC. Maßstab etwa 275.8 km/Pixel. Kein gesicherter Knoten. Die beste auswärts gerichtete Testspur führt von 1867 auf 2731 Pixel in 3228.6 s. In 7 von 133 Bildern liegt ein lokaler Überschuss ohne gleich starke seitliche Störung vor. Spurwert 0.17, Gegenrichtung 1.95. Die Testgerade entspricht 73.80 km/s. Das ist keine bestätigte Materialgeschwindigkeit. Die Gegenrichtung passt besser. Sternspuren sind eine mögliche Erklärung. Acht weitere Bilder wurden wegen Sättigung oder fehlendem Kontrast im Suchfeld ausgeschlossen.",
+    "image": "sw20.png"
+  },
+  {
+    "title": "SWAN · 21. September 2025 · X09",
+    "body": "21.09. 23:18:05 bis 22.09. 00:10:18 UTC. Maßstab etwa 266.5 km/Pixel. Kein gesicherter Knoten. Die beste auswärts gerichtete Testspur führt von 541 auf 823 Pixel in 3133.6 s. In 3 von 130 Bildern liegt ein lokaler Überschuss ohne gleich starke seitliche Störung vor. Spurwert 0.12, Gegenrichtung 2.35. Die Testgerade entspricht 23.99 km/s. Das ist keine bestätigte Materialgeschwindigkeit. Die Gegenrichtung passt besser. Sternspuren sind eine mögliche Erklärung.",
+    "image": "sw21.png"
+  },
+  {
+    "title": "SWAN · 28. September 2025 · X09",
+    "body": "28.09. 23:23:24 bis 28.09. 23:30:28 UTC. Maßstab etwa 206.0 km/Pixel. Kein gesicherter Knoten. Die beste auswärts gerichtete Testspur führt von 2896 auf 3376 Pixel in 424.3 s. In 1 von 23 Bildern liegt ein lokaler Überschuss ohne gleich starke seitliche Störung vor. Spurwert 0.51, Gegenrichtung 1.29. Die Testgerade entspricht 233.04 km/s. Das ist keine bestätigte Materialgeschwindigkeit. Die Gegenrichtung passt besser. Sternspuren sind eine mögliche Erklärung.",
+    "image": "sw28.png"
+  },
+  {
+    "title": "Kontrollversuch · Künstlicher Knoten",
+    "body": "Vorgegeben sind 60 km/s bei 100 km pro Pixel und zehn Sekunden Bildabstand. Prüfkandidat, manuell bestätigen. Die beste auswärts gerichtete Testspur führt von 256 auf 598 Pixel in 590.0 s. In 59 von 60 Bildern liegt ein lokaler Überschuss ohne gleich starke seitliche Störung vor. Spurwert 2.68, Gegenrichtung -0.05. Die Testgerade entspricht 57.97 km/s. Das ist keine bestätigte Materialgeschwindigkeit.",
+    "image": "demo.png"
+  },
+  {
+    "title": "Kontrollversuch · Nur Rauschen",
+    "body": "Es wurde kein Knoten eingefügt. Auch hier findet der Algorithmus eine beste Linie. Kein gesicherter Knoten. Die beste auswärts gerichtete Testspur führt von 427 auf 1069 Pixel in 590.0 s. In 2 von 60 Bildern liegt ein lokaler Überschuss ohne gleich starke seitliche Störung vor. Spurwert 0.12, Gegenrichtung 0.09. Die Testgerade entspricht 108.81 km/s. Das ist keine bestätigte Materialgeschwindigkeit.",
+    "image": "noise.png"
+  },
+  {
+    "title": "Wie wird entschieden?",
+    "body": "Das Verfahren vergleicht den inneren Streifen mit zwei Seitenstreifen, entfernt den zeitlich konstanten Anteil und vergleicht Glättungen über 9 und 41 Stützstellen. Eine Stützstelle entspricht drei Pixeln. Ein Bild zählt, wenn das Signal mindestens 2,5 robuste Streuungen über dem Hintergrund liegt und beide Kontrollen schwächer als 2,5 sind. Der Spurwert ist der mittlere, auf ±3 begrenzte Kontrast abzüglich 35 % der stärkeren seitlichen Abweichung. Er ist keine Wahrscheinlichkeit.",
+    "image": null
+  },
+  {
+    "title": "Grenzen der Suche",
+    "body": "Getestet werden gerade Spuren mit 30 bis maximal 894 Pixeln Gesamtverschiebung in Schritten von sechs Pixeln. Für einen Kandidaten müssen mindestens die Hälfte der Bilder, mindestens 40 % jedes Zeitdrittels nach Bildzahl, ein Spurwert von mindestens 1,5 und ein Vorsprung vor der Gegenrichtung zusammenkommen. Das sind experimentelle Kriterien. Gekrümmte, beschleunigte oder kurzlebige Knoten können entgehen. Die archivierten Profile folgen einer an den breiten Helligkeitsgrat angepassten Geraden. Die GUI verwendet den eingegebenen Winkel. Die Umrechnung verwendet den Abstand aus JPL Horizons und die nominale Kameraskala.",
+    "image": null
+  },
+  {
+    "title": "Was folgt für die Rotation?",
+    "body": "Ein ortsfester Schweif kann über viele Bilder dieselbe Richtung behalten. Das beweist weder einen ruhenden noch einen rotierenden Kern. Für eine Kernperiode müsste ein asymmetrischer Jet nach einer bestimmten Zeit wiederkehren. Die SWAN-Folgen belegen das bisher nicht. Die Knotensuche misst eine mögliche Bewegung von Helligkeitsmustern, keine lokale Sonnenwindgeschwindigkeit.",
+    "image": null
+  }
+]

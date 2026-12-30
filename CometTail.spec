@@ -5,7 +5,7 @@ a = Analysis(
     ['app.py'],
     pathex=[],
     binaries=[],
-    datas=[('comet.ico', '.'), ('index.html', '.')],
+    datas=[('comet.ico', '.'), ('index.html', '.'), ('examples', 'examples')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

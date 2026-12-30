@@ -11,3 +11,10 @@
 !CometTail.spec
 !sectors.py
 !dynamics.py
+!science.py
+!knots.py
+!test_science.py
+!injection.py
+!examples/
+!examples/*.png
+!examples/examples.json

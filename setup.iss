@@ -2,7 +2,7 @@
 AppId=JostJahn.CometTail
 AppName=Comet Tail
 AppPublisher=Jost Jahn
-AppVersion=0.1.0
+AppVersion=0.2.0
 DefaultDirName={localappdata}\Programs\CometTail
 PrivilegesRequired=lowest
 SetupLogging=yes
@@ -25,3 +25,4 @@ Name: "{autoprograms}\Comet Tail\Hilfe"; Filename: "{app}\_internal\index.html"
 Name: "{autodesktop}\Comet Tail"; Filename: "{app}\CometTail.exe"; Tasks: desktopicon
 [Run]
 Filename: "{app}\CometTail.exe"; Description: "Comet Tail starten"; Flags: postinstall nowait skipifsilent unchecked
+
