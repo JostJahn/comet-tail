@@ -9,7 +9,7 @@ if len(sys.argv)==5:
 mutex=ctypes.windll.kernel32.CreateMutexW(None,False,'Local\CometTailGui')
 if ctypes.windll.kernel32.GetLastError()==183: sys.exit()
 root=tk.Tk()
-root.title('Comet Tail 0.2.0 · Messreihen')
+root.title('Comet Tail 0.2.1 · Messreihen')
 base=Path(__file__).parent
 root.iconbitmap(str(base/'comet.ico'))
 p=ttk.Frame(root,padding=18)
@@ -48,7 +48,7 @@ import threading,queue,time,csv
 from science import analyze,model
 def laboratory():
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.2.0 · FITS und Modelle')
+    w.title('Comet Tail 0.2.1 · FITS und Modelle')
     box=ttk.Frame(w,padding=14)
     box.pack(fill='both',expand=True)
     box.columnconfigure(0,weight=1)
@@ -137,7 +137,7 @@ ttk.Button(p,text='FITS-Serie · Periodenprüfung · Wind und Spiraljet',command
 def view_report(title):
     from tkinter.scrolledtext import ScrolledText
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.2.0 · '+title)
+    w.title('Comet Tail 0.2.1 · '+title)
     text=ScrolledText(w,width=90,height=33,wrap='word',font=('Segoe UI',11),padx=16,pady=10)
     text.pack(fill='both',expand=True)
     text.tag_configure('head',font=('Segoe UI',15,'bold'),foreground='#12526b')
@@ -164,12 +164,64 @@ def show_track(m,values,times,result):
     text.insert('end','\nGelb markiert die beste Testspur. Helle Bereiche sind lokale Überschüsse. Die Zeilen entsprechen den Bildern, auch bei Zeitlücken. Eine nach rechts unten verlaufende Struktur kann sich vom Kern entfernen. Prüfe immer Sternspuren und die Originalbilder.')
     text.configure(state='disabled')
 
+def add_frame(text, folder, tag, frame):
+    """Show one matched observation without drawing on the source pixels."""
+    x0,y0,x1,y1=frame['box']
+    text.insert('end',f"Gesamtbild · Aufnahme {frame['n']} von {frame['total']} · {frame['utc']} UTC\n")
+    text.insert('end','Türkis umrahmt den Ausschnitt. Die gestrichelte Linie zeigt die Messrichtung ab dem Kometenkopf. Ein Klick öffnet die große Ansicht.\n')
+    def panel(parent, field, full):
+        filename=('field' if field else 'crop')+tag+'.png'
+        img=tk.PhotoImage(file=str(folder/filename))
+        if not full:img=img.subsample(2)
+        canvas=tk.Canvas(parent,width=img.width(),height=img.height(),highlightthickness=0)
+        canvas.photo=img
+        canvas.create_image(0,0,image=img,anchor='nw')
+        if field:
+            sx=img.width()/frame['width']
+            sy=img.height()/frame['height']
+            canvas.create_rectangle(x0*sx,y0*sy,x1*sx,y1*sy,outline='#54f6e1',width=2)
+            points=[p for x,y in frame['trace'] for p in (x*sx,y*sy)]
+            canvas.create_line(*points,fill='#ffda78',dash=(6,5),arrow='last',width=2)
+        if not full:
+            canvas.configure(cursor='hand2')
+            canvas.bind('<Button-1>',lambda e:enlarge(field))
+        return canvas
+    def enlarge(field):
+        w=tk.Toplevel(text)
+        w.title('Comet Tail · '+('Gesamtbild' if field else 'Originalausschnitt')+' · '+frame['utc']+' UTC')
+        w.geometry(f"{min(1300,w.winfo_screenwidth()-80)}x{min(875,w.winfo_screenheight()-120)}")
+        w.columnconfigure(0,weight=1)
+        w.rowconfigure(0,weight=1)
+        c=panel(w,field,True)
+        c.configure(scrollregion=(0,0,c.photo.width(),c.photo.height()))
+        xs=ttk.Scrollbar(w,orient='horizontal',command=c.xview)
+        ys=ttk.Scrollbar(w,orient='vertical',command=c.yview)
+        c.configure(xscrollcommand=xs.set,yscrollcommand=ys.set)
+        c.grid(row=0,column=0,sticky='nsew')
+        xs.grid(row=1,column=0,sticky='ew')
+        ys.grid(row=0,column=1,sticky='ns')
+        w.bind('<Escape>',lambda e:w.destroy())
+    for field in [True,False]:
+        if not field:
+            text.insert('end',f"Ausschnitt der Einzelaufnahme · {x1-x0} × {y1-y0} Originalpixel\n")
+        c=panel(text,field,False)
+        c.bind('<MouseWheel>',lambda e:text.yview_scroll(-int(e.delta/120),'units'))
+        text.window_create('end',window=c)
+        text.insert('end','\n')
+    text.insert('end','Beide Ansichten verwenden dieselbe Helligkeitsskala. Nur für die Anzeige verkleinert. Keine Schärfung, keine Hintergrundsubtraktion und kein Stapelbild.\n\n')
+    text.insert('end','Weg-Zeit-Diagramm der gesamten Serie\n','head')
+
+
 def examples():
     import json
     text=view_report('Beobachtungsbeispiele')
     folder=base/'examples'
+    frames=json.loads((folder/"frames.json").read_text(encoding="utf8"))
     for block in json.loads((folder/'examples.json').read_text(encoding='utf8')):
         text.insert('end',block['title']+'\n','head')
+        name=block.get('image') or ''
+        if name.startswith('sw') and name[2:4] in frames:
+            add_frame(text,folder,name[2:4],frames[name[2:4]])
         text.insert('end',block['body']+'\n')
         if block.get('image'):
             photo=tk.PhotoImage(file=str(folder/block['image']))

@@ -1,4 +1,4 @@
-# Comet Tail 0.2.0
+# Comet Tail 0.2.1
 
 Experimentelle Windows-Anwendung für vorbereitete Messreihen von Koma und Schweif.
 Dokumentation, Literatur und Beispiel in index.html. Das Programm bestimmt eine projizierte lineare Bewegung und eine Winkelrate. Es ermittelt keine gesicherte Kernrotation. Der Windwert dient einem Wegvergleich.

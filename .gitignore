@@ -18,3 +18,5 @@
 !examples/
 !examples/*.png
 !examples/examples.json
+!examples/frames.json
+!versionen.txt
