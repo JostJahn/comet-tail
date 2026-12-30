@@ -1,0 +1,11 @@
+*
+!.gitignore
+!app.py
+!model.py
+!index.html
+!comet.ico
+!logo.py
+!setup.iss
+!README.md
+!test_model.py
+!CometTail.spec

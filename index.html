@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comet Tail · Koma und Schweif vermessen</title>
+<link rel="icon" href="comet.ico">
+<style>
+body{background:#081e38;color:#ecf5ff;font:18px/1.6 system-ui;margin:auto;max-width:48rem;padding:5vw}
+h1,h2{line-height:1.15;color:#6ce4d9}h1{font-size:clamp(36px,7vw,72px);margin:.35em 0}
+a{color:#ffcb88}img{float:right;width:16%}pre{padding:1em;background:#102e50;overflow:auto}
+small{letter-spacing:.1em}section{border-top:1px solid #416181;margin-top:2em}
+</style>
+<img src="comet.ico" alt="Komet mit zwei Schweifen">
+<small>BEOBACHTUNG · VERSION 0.1.0</small>
+<h1>Comet Tail</h1>
+<p>Wie schnell wandert ein Knoten vom Kern weg? Wie ändert sich die Richtung eines Jets? Das Windows-Programm passt Geraden an vorbereitete Messpunkte an. Die getrennten Python-Skripte dienen der experimentellen FITS-Auswertung. Diese Entwicklungsversion liest in der GUI ausschließlich Textdaten.</p>
+<section>
+<h2>Eine Messreihe auswerten</h2>
+<p>Wähle ein klar wiedererkennbares Detail. Registriere alle Bilder auf das Helligkeitszentrum der Koma und richte sie gleich aus. Lege eine feste Achse in der Himmelsebene fest. Miss entlang dieser Achse mit Vorzeichen. Verwende für die Richtung den Positionswinkel von Norden über Osten. Löse den Sprung über 360° auf, etwa mit 358°, 361°, 364°. Gibt es mehrere plausible Umläufe zwischen zwei Bildern, teste jede Zuordnung getrennt.</p>
+<p>Gib Bogensekunden pro Pixel und den Abstand zum Beobachter in astronomischen Einheiten ein. Verwende Zeiten in Sekunden ab der ersten Belichtungsmitte. Die drei Spalten sind Zeit, Position und Winkel. Kopiere das folgende künstliche Beispiel ins Eingabefeld oder lade eine UTF-8-Datei ohne Überschrift.</p>
+<pre>0;0;0
+60;1;1
+120;2;2</pre>
+<p>Bei 1″/Pixel und 1 AE ergeben sich 12,09 km/s und 60°/h. Die Hochrechnung auf 360° ergibt sechs Stunden. F1 öffnet diese Hilfe. Der Kommandozeilenaufruf schreibt das Ergebnis neben die Eingabedatei und ersetzt eine bestehende Ergebnisdatei gleichen Namens.</p>
+<pre>CometTail.exe messung.csv 1 1 400
+CometTail-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART</pre>
+</section>
+<section>
+<h2>Vom Rohbild zur Struktur</h2>
+<p>Prüfe Beobachtercode, UTC-Zeitsystem, Filter, Binning und Belichtungsdauer. Ein Ortsdatum im Dateinamen kann vor dem UTC-Datum liegen. Nutze Bias, Dark und Flat entsprechend Kamera und Aufnahmezustand. Ermittle die Orientierung astrometrisch und überprüfe die Skala an Sternabständen. Bei langen Belichtungen begrenzt die Bewegungsunschärfe das räumliche Auflösungsvermögen.</p>
+<p>Das experimentelle Skript folgt dem geglätteten Maximum in einem Suchfenster. Es zieht einen äußeren Median ab, normiert die zentrale Helligkeit und stapelt drei aufeinanderfolgende Gruppen separat. Vom Stapel wird für jeden ganzzahligen Radius der Median des Rings subtrahiert. In zwei Ringzonen werden die Medianreste je 5° verglichen. Diese Winkel laufen im Detektorbild von rechts nach unten. Vor einem Vergleich zwischen Nächten ist eine WCS-Transformation erforderlich.</p>
+<p>Das Verfahren entfernt auch echte symmetrische Koma. Sterne, ein versetztes Zentrum oder wechselndes Seeing können scheinbare Jets erzeugen. Prüfe jede Struktur im Original, mit verschobenem Zentrum und mit verschiedenen Ringbreiten. Maskiere Sternspuren und verwerfe gesättigte Zentren. Die Skripte automatisieren diese Qualitätskontrollen und die Kalibrierung bisher nicht.</p>
+</section>
+<section>
+<h2>Rotation und Ausströmung unterscheiden</h2>
+<p>Verfolge in einem Radius-Winkel-Diagramm den Grat eines Jets. Eine zeitversetzte Wiederkehr in weiter außen liegenden Ringen liefert über Δr/Δt eine projizierte Ausbreitungsgeschwindigkeit. Bei gleichförmiger Expansion und Blick entlang der Drehachse ist der Abstand zweier Spiralwindungen näherungsweise Geschwindigkeit mal Periode. Ein geneigter Jet projiziert sich anders. Zwei gleichartige Quellen können die halbe Periode vortäuschen.</p>
+<p>Vergleiche ähnliche Morphologien über mehrere Nächte, falte die Reihen mit konkurrierenden Perioden und prüfe sie an unabhängigen Nächten. Für eine siderische Periode müssen sich Beobachterrichtung, Sonnenrichtung und Polgeometrie im Modell ändern dürfen. Die Koma expandiert. Ihre Muster können sich drehen, ohne dass das gesamte Gas starr mitrotiert.</p>
+<p>Die App verwendet für kurze Serien eine konstante Skala. Pro Pixel gelten näherungsweise 725,27 km × Abstand in AE × Skala in Bogensekunden pro Pixel. Die Steigung der Position gegen die Zeit liefert die projizierte Geschwindigkeit. Die angegebene Standardabweichung der Steigung folgt aus der Residuenquadratsumme geteilt durch n−2 und die Summe der quadrierten Zeitabweichungen, anschließend wird die Wurzel gezogen. Korrelationen, Kalibrierfehler und Fehlidentifikationen fehlen darin. Die 360°-Zeit erscheint erst oberhalb dreier formaler Standardfehler.</p>
+</section>
+<section>
+<h2>Staub, Ionen und Sonnenwind</h2>
+<p>Für Staub beschreibt β das Verhältnis von Strahlungsdruck zu Sonnengravitation. In einem einfachen Finson-Probstein-Modell wird die Sonnenanziehung mit 1−β multipliziert. Synchronen verbinden gleichzeitige Freisetzungen, Syndynen gleiche β-Werte. Variiere Auswurfzeit, Korngröße und Startgeschwindigkeit und projiziere die Bahnen auf den beobachteten Himmel. Ein einzelnes Bild trennt diese Größen selten eindeutig.</p>
+<p>Für Plasma verfolge Knoten in einem Weg-Zeit-Diagramm entlang der lokalen Schweifachse. Teste zusätzlich zur Geraden eine Beschleunigung und prüfe, ob derselbe Knoten über mehrere Bilder erhalten bleibt. Die relative Anströmung ist die vektorielle Differenz aus lokalem Sonnenwind und Kometengeschwindigkeit. Projektion, Magnetfeld und die Aufnahme neu gebildeter Ionen verändern das Signal. Eine Messung bei der Erde erfordert eine räumliche und zeitliche Zuordnung zum Kometen.</p>
+<p>Das Eingabefeld für Wind berechnet nur die Vergleichsstrecke bei gleichförmiger Bewegung. 400 km/s sind ein frei änderbarer Szenariowert. Ein lokales Plasmamodell, Ephemeridenabruf und eine Bestimmung der Auswurfgeschwindigkeit am Kern sind noch offen.</p>
+</section>
+<section>
+<h2>Beobachtungen und Literatur</h2>
+<p>Amrum astronomer · C/2025 R2 (SWAN) im September 2025
+<a href="https://youtu.be/dMNUjmskcd4">18.</a> ·
+<a href="https://youtu.be/H-_dJ7C37OY">20.</a> ·
+<a href="https://youtu.be/HEOR1UHfRxQ">21.</a> ·
+<a href="https://youtu.be/8-4oY29y4JY">28.</a></p>
+<ul>
+<li><a href="https://wirtanen.astro.umd.edu/46P/coma_morphology.shtml">University of Maryland, Coma Morphology</a> · Bildverstärkung und Artefakte.</li>
+<li><a href="https://arxiv.org/abs/2012.01291">Narrowband Observations of Comet 46P/Wirtanen I</a> · Wiederkehr von CN-Strukturen und scheinbare Rotation.</li>
+<li><a href="https://articles.adsabs.harvard.edu/pdf/1968ApJ...154..353F">Finson und Probstein (1968), ApJ 154, 353</a> · Dynamik des Staubschweifs.</li>
+<li><a href="https://doi.org/10.1088/0004-6256/149/3/97">Initial Speed of Knots in the Plasma Tail of C/2013 R1 (Lovejoy)</a> · Geschwindigkeit einzelner Knoten.</li>
+<li><a href="https://www.ucl.ac.uk/mathematical-physical-sciences/solar-windsocks">University College London, Solar Windsocks</a> · Schweifrichtung und Sonnenwind.</li>
+</ul>
+</section>
+</html>

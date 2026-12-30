@@ -1,0 +1,10 @@
+from PIL import Image,ImageDraw
+im=Image.new("RGBA",(256,256))
+d=ImageDraw.Draw(im)
+d.rounded_rectangle((4,4,252,252),52,"#081e38")
+d.polygon([(42,37),(196,142),(176,181)],"#43dcd1")
+d.polygon([(28,113),(171,157),(182,200)],"#ffba61")
+d.ellipse((141,137,211,207),"ivory")
+d.ellipse((169,41,187,59),"white")
+im.save("comet.ico")
+im.save("comet.png")
