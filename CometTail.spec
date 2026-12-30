@@ -5,7 +5,7 @@ a = Analysis(
     ['app.py'],
     pathex=[],
     binaries=[],
-    datas=[('comet.ico', '.'), ('index.html', '.'), ('examples', 'examples')],
+    datas=[('comet.ico', '.'), ('index.html', '.'), *[(str(asset), 'examples') for asset in __import__('pathlib').Path('examples').glob('*') if not asset.name.startswith('swan')]],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

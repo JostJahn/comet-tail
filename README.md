@@ -1,4 +1,4 @@
-# Comet Tail 0.2.1
+# Comet Tail 0.3.0
 
 Experimentelle Windows-Anwendung für vorbereitete Messreihen von Koma und Schweif.
 Dokumentation, Literatur und Beispiel in index.html. Das Programm bestimmt eine projizierte lineare Bewegung und eine Winkelrate. Es ermittelt keine gesicherte Kernrotation. Der Windwert dient einem Wegvergleich.
@@ -20,3 +20,8 @@ spiral berechnet einen gleichförmig rotierenden Jet bei Blick entlang der Dreha
 ## 0.2.0 · Messungen und Kontrollversuche
 Die GUI enthält FITS-Import und CSV-Export, Dark- und Flat-Korrektur, Prüfung einer Periode an Ringprofilen, das Wind- und Spiralmodell sowie die Suche nach linearen Spuren im Schweif. Lokale Beispiele in examples zeigen die X09-Beobachtungen und zwei künstliche Vergleichsdaten. Die Messung erfolgt in Bildkoordinaten, die Kameraorientierung muss während einer Serie konstant bleiben. Der Suchwinkel läuft von rechts zur steigenden Zeilennummer. Die Zeit bezieht sich auf DATE-OBS plus halbe Belichtung. Die Programme führen keine automatische Astrometrie durch.
 Bei der manuellen Auswahl keine gestackten Kopien derselben Aufnahme verwenden. Die GUI lädt unkomprimierte primäre FITS-Bilder mit zwei Achsen. Spurwerte sind heuristische Diagnosen. Unbestätigte Testgeschwindigkeiten dürfen nicht als Gas- oder Windgeschwindigkeiten interpretiert werden.
+
+## 0.3.0 · Zeitraffer
+Vor dem ersten Build mit einem frischen Checkout einmal explizit python fetch_examples.py ausführen. Die fünf großen Zeitreihen liegen getrennt vom Quellcode auf der Produktwebsite. Der Abruf prüft die veröffentlichten Dateien gegen movies.sha256.json. Das Setup enthält alle Aufnahmen. Die installierte GUI arbeitet offline. Für eine portable Ausführung aus dem PyInstaller-Ordner zusätzlich die fünf examples/swan*.json nach _internal/examples kopieren.
+
+Die Wiedergabe entspricht der Reihenfolge der 519 Belichtungsmitten. Abstände zwischen Aufnahmen können variieren. Die Helligkeitsskala wird je Bild angepasst, und das Fenster folgt dem Kometenkopf in ganzen Pixeln. Es gibt keine Schärfung, Differenzbildung oder Stapelung im Film. Kandidaten sind separat gezeichnete Messpunkte der Testspur, die in diesem Bild den lokalen Schwellenwert und die seitlichen Kontrollen bestehen. Kein Treffer beweist für sich einen Knoten. Mit M schaltet man die Ringe um, mit K springt man zum nächsten Treffer und mit den Pfeiltasten wechselt man einzelne Bilder.

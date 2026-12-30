@@ -20,3 +20,7 @@
 !examples/examples.json
 !examples/frames.json
 !versionen.txt
+!player.py
+!gui_movie_test.py
+!fetch_examples.py
+!movies.sha256.json

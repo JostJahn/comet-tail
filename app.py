@@ -9,7 +9,7 @@ if len(sys.argv)==5:
 mutex=ctypes.windll.kernel32.CreateMutexW(None,False,'Local\CometTailGui')
 if ctypes.windll.kernel32.GetLastError()==183: sys.exit()
 root=tk.Tk()
-root.title('Comet Tail 0.2.1 · Messreihen')
+root.title('Comet Tail 0.3.0 · Messreihen')
 base=Path(__file__).parent
 root.iconbitmap(str(base/'comet.ico'))
 p=ttk.Frame(root,padding=18)
@@ -48,7 +48,7 @@ import threading,queue,time,csv
 from science import analyze,model
 def laboratory():
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.2.1 · FITS und Modelle')
+    w.title('Comet Tail 0.3.0 · FITS und Modelle')
     box=ttk.Frame(w,padding=14)
     box.pack(fill='both',expand=True)
     box.columnconfigure(0,weight=1)
@@ -137,7 +137,7 @@ ttk.Button(p,text='FITS-Serie · Periodenprüfung · Wind und Spiraljet',command
 def view_report(title):
     from tkinter.scrolledtext import ScrolledText
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.2.1 · '+title)
+    w.title('Comet Tail 0.3.0 · '+title)
     text=ScrolledText(w,width=90,height=33,wrap='word',font=('Segoe UI',11),padx=16,pady=10)
     text.pack(fill='both',expand=True)
     text.tag_configure('head',font=('Segoe UI',15,'bold'),foreground='#12526b')
@@ -163,6 +163,8 @@ def show_track(m,values,times,result):
     text.window_create('end',window=chart)
     text.insert('end','\nGelb markiert die beste Testspur. Helle Bereiche sind lokale Überschüsse. Die Zeilen entsprechen den Bildern, auch bei Zeitlücken. Eine nach rechts unten verlaufende Struktur kann sich vom Kern entfernen. Prüfe immer Sternspuren und die Originalbilder.')
     text.configure(state='disabled')
+
+from player import Player
 
 def add_frame(text, folder, tag, frame):
     """Show one matched observation without drawing on the source pixels."""
@@ -209,6 +211,9 @@ def add_frame(text, folder, tag, frame):
         text.window_create('end',window=c)
         text.insert('end','\n')
     text.insert('end','Beide Ansichten verwenden dieselbe Helligkeitsskala. Nur für die Anzeige verkleinert. Keine Schärfung, keine Hintergrundsubtraktion und kein Stapelbild.\n\n')
+    text.window_create('end',window=ttk.Button(text,text=f"Zeitraffer · {frame['total']} Einzelbilder ansehen",
+        command=lambda:Player(text,folder,tag)))
+    text.insert('end','\n\n')
     text.insert('end','Weg-Zeit-Diagramm der gesamten Serie\n','head')
 
 
@@ -230,6 +235,7 @@ def examples():
         text.insert('end','\n\n')
     text.configure(state='disabled')
 ttk.Button(p,text='Beobachtungsbeispiele · Winkel und Knoten verstehen',command=examples).grid(row=9,columnspan=3,sticky='ew')
+ttk.Button(p,text='Zeitraffer · SWAN im September 2025',command=lambda:Player(root,base/'examples','12')).grid(row=10,columnspan=3,sticky='ew')
 root.mainloop()
 
 
