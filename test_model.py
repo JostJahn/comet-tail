@@ -10,3 +10,15 @@ class TestModel(unittest.TestCase):
     def test_invalid(self):
         with self.assertRaises(ValueError):
             measure([(0,1,1)]*3,1,1,400)
+import dynamics as d
+class TestDynamics(unittest.TestCase):
+    def test_wind(self):
+        self.assertAlmostEqual(d.wind_path(10,380,100,(400,0,0),(20,0,0),(1,0,0)),3800)
+        self.assertAlmostEqual(d.wind_path(10,0,100,(400,0,0),(20,0,0),(0,1,0)),0)
+    def test_jet(self):
+        self.assertAlmostEqual(d.spiral(15,5,10,1)[0],5)
+    def test_recurrence(self):
+        r=list(d.recurrence([0,5,10],[[0,1],[1,0],[0,1]],[5,10,20],1))
+        self.assertAlmostEqual(r[1][2],1)
+        self.assertAlmostEqual(r[0][2],-1)
+        self.assertIsNone(r[2][2])
