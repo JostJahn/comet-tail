@@ -23,13 +23,13 @@ def shell(tag,f):
 <div class="movie-controls"><label><input class="clean" type="checkbox"> Sterne reduzieren</label>{detail}
 <span class="mode-name">Original mit Sternen</span></div>
 <div class="movie-info"><span class="movie-stamp">Vorschau · Bild {f['n']}</span><span class="movie-load">Laden beim Start · {mb:.1f} MB</span></div>
-<div class="movie-controls"><label><input type="checkbox" class="lens"> Bildlupe 4×</label>{extra}</div>
+<div class="movie-controls"><label><input type="checkbox" class="lens"> Bildlupe 4×</label><label title="Geschätzter Hintergrund, keine Kalibration mit Flats"><input type="checkbox" class="sky"> Vignettierung ausgleichen</label>{extra}</div>
 <div class="movie-stage"><div class="inner"></div><span class="bendmark" hidden>Knick</span><span class="cloudmark" hidden>Aufhellung?</span><span class="reticle" hidden></span><span hidden class="movie-ring"></span></div>
 <input class="movie-seek" aria-label="Bildnummer" type="range" min="1" max="{f['total']}" value="{f['n']}" step="1" disabled>
 <div class="movie-controls">
 <button class="play">Zeitraffer starten</button>
 <button class="prev" disabled>Zurück</button><button class="next" disabled>Weiter</button>
-<label><select aria-label="Bilder pro Sekunde"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>15</option></select> Bilder/s</label>
+<label><select class="fps" aria-label="Bilder pro Sekunde"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>15</option></select> Bilder/s</label>
 <button class="movie-zoom">Vollbild</button>
 </div>
 <div class="movie-controls">

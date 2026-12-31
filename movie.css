@@ -41,3 +41,7 @@
 .cloudmark{color:#ffb4db;margin-top:17px;transform:translateX(-50%)}
 .bendmark:after,.cloudmark:after{content:'';position:absolute;left:50%;height:16px;border-left:2px solid currentColor;top:100%}
 .cloudmark:after{top:auto;bottom:100%}
+
+.movie .movie-stage{overflow:visible}
+.movie .skyview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.movie .inner .movie-ring,.movie .inner .reticle{z-index:2}

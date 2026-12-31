@@ -11,7 +11,7 @@ class Player:
     def __init__(self, parent, folder, tag):
         self.folder = Path(folder)
         self.w = w = tk.Toplevel(parent)
-        w.title('Comet Tail 0.5.0 · Zeitraffer · X09')
+        w.title('Comet Tail 0.5.1 · Zeitraffer · X09')
         w.configure(background='#081e38')
         w.columnconfigure(0, weight=1)
         w.rowconfigure(1, weight=1)
@@ -35,6 +35,9 @@ class Player:
         self.focused=False
         self.detail=ttk.Button(top,text='Spur vergrößern',command=self.focus_track)
         self.detail.pack(side='left',padx=5)
+        self.sky=json.loads((self.folder/'sky.json').read_text())
+        self.widths=json.loads((self.folder/'widths.json').read_text())
+        self.flat=tk.BooleanVar(w,False)
         self.catalog=json.loads((self.folder/'features.json').read_text())
         self.active=[]
         self.bends=json.loads((self.folder/'bends.json').read_text())
@@ -57,6 +60,7 @@ class Player:
         self.pick.pack(side='left')
         self.pick.bind('<<ComboboxSelected>>',lambda e:self.goto_feature())
         ttk.Button(tools,text='CSV',command=self.export_features).pack(side='left')
+        ttk.Checkbutton(bottom,text='Vignettierung ausgleichen · geschätzter Himmelshintergrund',variable=self.flat,command=lambda:self.show(self.current)).pack(anchor='w')
         self.seek=tk.Scale(bottom,orient='horizontal',from_=1,to=2,showvalue=False,
                            highlightthickness=0,resolution=1)
         self.seek.pack(fill='x')
@@ -189,6 +193,7 @@ class Player:
             key='clear' if self.clean.get() else 'swan'
             self.chart=tk.PhotoImage(master=self.w,file=str(self.folder/f'plot-{key}{tag}.png'))
             self.rows=json.loads((self.folder/f'{key}{tag}.json').read_bytes())['frames']
+            self.surface=None
             self.active=self.catalog[tag]['tracks']
             self.pick.configure(values=['Alle']+[q['id'] for q in self.active])
             if not keep:self.pick.current(0)
@@ -238,6 +243,15 @@ class Player:
         if w>10 and h>10:
             import math
             factor=max(math.ceil(img.width()/w),math.ceil(img.height()/h))
+            # Keep both ends of all markers in the canvas throughout a sequence.
+            if self.drawshape.get():
+                for feature in self.visible_tracks():
+                    gap=self.widths[feature['id']]*1.3*z
+                    for _,_,cx,cy,_ in feature['pts']:
+                        center=(cy*self.photo.height()-top)*z
+                        if 0<=center<=img.height():
+                            need=abs(center-img.height()/2)+gap
+                            factor=max(factor,math.ceil(need/max(1,h/2-42)))
             if factor>1:img=img.subsample(factor)
         self.display=img
         x,y=(w-img.width())//2,(h-img.height())//2
@@ -249,8 +263,11 @@ class Player:
                 for start,last,cx,cy,dist in q['pts']:
                     if start<=self.current+1<=last:
                         xx,yy=coord(cx*960,cy*self.photo.height())
-                        c.create_oval(xx-6,yy-6,xx+6,yy+6,outline=color,width=2)
-                        c.create_text(xx,yy-10,text=q['id'],anchor='s',fill=color)
+                        gap=max(16,self.widths[q['id']]*1.3*z*img.width()/960)
+                        if x<=xx<=x+img.width() and y<=yy<=y+img.height():
+                            for side in (-1,1):
+                                c.create_line(xx,yy+side*gap,xx,yy+side*(gap+12),fill=color,width=2)
+                            c.create_text(xx,max(13,yy-gap-14),text=q['id'],anchor='s',fill=color)
         pos=self.rows[self.current][1]
         plot=self.plot
         plot.delete('all')
@@ -291,7 +308,19 @@ class Player:
             self.focused=False
             self.scale()
         utc,mark,blob=self.rows[self.current]
-        self.photo=tk.PhotoImage(master=self.w,data=blob,format='png')
+        if self.flat.get():
+            import base64,io,numpy as np
+            from PIL import Image
+            a=np.asarray(Image.open(io.BytesIO(base64.b64decode(blob))),dtype='f')
+            h,w=a.shape
+            if self.surface is None:
+                A,B,C,D,E=self.sky[('clear' if self.clean.get() else 'swan')+self.night.get()]
+                y,x=np.ogrid[:h,:w]
+                x=x/w-.5;y=y/h-.5
+                self.surface=np.clip(A*x+B*y+C*x*x+D*y*y+E*x*y,-60,60).astype('f')
+            pixels=np.clip(a-self.surface+.5,0,255).astype('uint8')
+            self.photo=tk.PhotoImage(master=self.w,data=f'P5\n{w} {h}\n255\n'.encode()+pixels.tobytes(),format='ppm')
+        else:self.photo=tk.PhotoImage(master=self.w,data=blob,format='png')
         self.seek.set(self.current+1)
         self.counter.config(text=f"Bild {self.current+1}/{len(self.rows)}   {utc[8:10]}.09. {utc[11:]} UTC")
         label=(f'Kandidat bei {mark[2]} Pixeln Kernabstand' if mark else 'Kein Treffer im aktuellen Bild')
@@ -309,6 +338,7 @@ class Player:
         self.job=None
         if not self.busy:return
         self.show(self.current+1)
+        if not self.busy:return
         self.job=self.w.after(round(1000/int(self.rate.get())),self.tick)
 
     def toggle(self):
