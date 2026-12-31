@@ -1,3 +1,4 @@
+2026-12-31 06:40:59 | Version=0.5.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Formspuren, Projektion und Sonnenwindvergleich für fünf Nächte.
 2026-12-31 06:02:16 | Version=0.4.1 | Artefakt=CometTail.exe, CometTail-Setup.exe | Bildlupe und Schweifknick am 18. September.
 2026-12-31 03:29:03 | Version=0.4.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Sternreduzierte SWAN-Filme, Spurprüfung und anklickbares Weg-Zeit-Diagramm.
 2026-12-30 15:59:38 | Version=0.3.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Fünf Zeitraffer mit UTC, Einzelbildschritten, Sprung zum nächsten Treffer und zuschaltbaren Kandidatenmarkierungen.

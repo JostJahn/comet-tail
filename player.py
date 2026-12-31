@@ -11,7 +11,7 @@ class Player:
     def __init__(self, parent, folder, tag):
         self.folder = Path(folder)
         self.w = w = tk.Toplevel(parent)
-        w.title('Comet Tail 0.4.1 · Zeitraffer · X09')
+        w.title('Comet Tail 0.5.0 · Zeitraffer · X09')
         w.configure(background='#081e38')
         w.columnconfigure(0, weight=1)
         w.rowconfigure(1, weight=1)
@@ -35,6 +35,8 @@ class Player:
         self.focused=False
         self.detail=ttk.Button(top,text='Spur vergrößern',command=self.focus_track)
         self.detail.pack(side='left',padx=5)
+        self.catalog=json.loads((self.folder/'features.json').read_text())
+        self.active=[]
         self.bends=json.loads((self.folder/'bends.json').read_text())
         self.lens=tk.BooleanVar(w,False)
         self.drawshape=tk.BooleanVar(w,True)
@@ -51,6 +53,10 @@ class Player:
         ttk.Checkbutton(tools,text='Bildlupe 4×',variable=self.lens,command=self.paint).pack(side='left')
         ttk.Checkbutton(tools,text='Knick und Aufhellung',variable=self.drawshape,command=self.paint).pack(side='left')
         ttk.Button(tools,text='18.09. · Knick ab Bild 56',command=self.bend).pack(side='left')
+        self.pick=ttk.Combobox(tools,state='readonly',width=10)
+        self.pick.pack(side='left')
+        self.pick.bind('<<ComboboxSelected>>',lambda e:self.goto_feature())
+        ttk.Button(tools,text='CSV',command=self.export_features).pack(side='left')
         self.seek=tk.Scale(bottom,orient='horizontal',from_=1,to=2,showvalue=False,
                            highlightthickness=0,resolution=1)
         self.seek.pack(fill='x')
@@ -113,6 +119,32 @@ class Player:
         for v in ticks:
             axis.create_text((v-self.lo)*576/(self.hi-self.lo),10,text=str(v)+(' px' if v==self.hi else ''),fill='white',anchor='w' if v==self.lo else 'e' if v==self.hi else 'center')
 
+    def export_features(self):
+        from tkinter import filedialog
+        import shutil
+        name=filedialog.asksaveasfilename(parent=self.w,initialfile='Strukturen.csv',defaultextension='.csv')
+        if name:shutil.copyfile(self.folder/'Strukturen.csv',name)
+    def visible_tracks(self):
+        return [q for q in self.active if self.pick.get() in ('Alle',q['id'])]
+    def describe_feature(self):
+        f=self.catalog[self.night.get()]
+        items=self.visible_tracks()
+        msg=f"{len(items)} Spuren · K± = Knickrichtung, V = Aufhellung. Phase {f['alpha']}°. OMNI bei der Erde {f['wind']:.0f} km/s."
+        if len(items)==1:
+            q=items[0]
+            msg+=f" Bilder {q['pts'][0][0]}–{q['pts'][-1][1]} · {q['v']} ± {q['err']} km/s projiziert, bei radialer Bewegung {q['rad']} km/s."
+        self.summary.config(text=msg+' Suchkandidaten, keine bestätigten Gasgeschwindigkeiten.')
+    def goto_feature(self):
+        self.pause()
+        self.focused=False
+        self.scale()
+        self.target=None
+        self.drawshape.set(True)
+        self.describe_feature()
+        items=self.visible_tracks()
+        self.lens.set(len(items)==1)
+        self.show(items[0]['pts'][0][0]-1 if len(items)==1 else self.current)
+
     def bend(self):
         self.night.set('18')
         self.lens.set(True)
@@ -157,6 +189,9 @@ class Player:
             key='clear' if self.clean.get() else 'swan'
             self.chart=tk.PhotoImage(master=self.w,file=str(self.folder/f'plot-{key}{tag}.png'))
             self.rows=json.loads((self.folder/f'{key}{tag}.json').read_bytes())['frames']
+            self.active=self.catalog[tag]['tracks']
+            self.pick.configure(values=['Alle']+[q['id'] for q in self.active])
+            if not keep:self.pick.current(0)
             self.data=self.meta[tag]
             if self.data['pts']:self.detail_img=tk.PhotoImage(master=self.w,file=str(self.folder/f'detail-{key}{tag}.png'))
             self.scale()
@@ -167,6 +202,7 @@ class Player:
             messagebox.showerror('Comet Tail',str(err),parent=self.w)
             return
         if self.night.get()=='18':self.summary.configure(text='Türkis · Knick in Bildern 56–100, rund 54–55 km/s. Rosa · unsichere Aufhellung in Bildern 46–100. Marken aus fünf Bildern, im Original zum Vergleich eingeblendet. Gelbe Alttreffer sind unbestätigt.')
+        self.describe_feature()
         self.play.configure(state="normal")
         self.hits=[i for i,row in enumerate(self.rows) if row[1] is not None]
         self.seek.configure(to=len(self.rows))
@@ -186,7 +222,11 @@ class Player:
         z=1
         if self.lens.get():
             z=4
-            if self.night.get()=='18':mx,my=270,326
+            items=self.visible_tracks()
+            if len(items)==1:
+                pts=items[0]['pts']
+                mx,my=[sum(p[j] for p in pts)/len(pts)*size for j,size in [(2,960),(3,img.height())]]
+            elif self.night.get()=='18':mx,my=270,326
             else:
                 q=self.target if self.target is not None else (.04 if self.night.get()=='21' else .45)
                 a,b=self.data['axis']
@@ -203,18 +243,26 @@ class Player:
         x,y=(w-img.width())//2,(h-img.height())//2
         c.create_image(x,y,anchor='nw',image=img)
         def coord(px,py):return x+(px-left)*z*img.width()/960,y+(py-top)*z*img.height()/(472 if z==4 else self.photo.height())
-        if self.night.get()=='18' and self.drawshape.get():
-            for kind,label,color in [('Bogen','Knick','#45ffe0'),('Licht','Aufhellung?','#ffabdb')]:
-                for start,cx,cy,dist,strength in self.bends['morph'+kind]:
-                    if start<=self.current+1<start+5:
-                        xx,yy=coord(cx,cy)
-                        c.create_line(xx,yy-7,xx,yy-23,fill=color,width=2)
-                        c.create_text(xx,yy-24,text=label,anchor='s',fill=color,font=('Segoe UI',10,'bold'))
+        if self.drawshape.get():
+            for q in self.visible_tracks():
+                color='#ffadce' if 'V' in q['id'] else '#68ffef' if '+' in q['id'] else '#ffc37d'
+                for start,last,cx,cy,dist in q['pts']:
+                    if start<=self.current+1<=last:
+                        xx,yy=coord(cx*960,cy*self.photo.height())
+                        c.create_oval(xx-6,yy-6,xx+6,yy+6,outline=color,width=2)
+                        c.create_text(xx,yy-10,text=q['id'],anchor='s',fill=color)
         pos=self.rows[self.current][1]
         plot=self.plot
         plot.delete('all')
         plot.create_image(0,0,anchor='nw',image=self.detail_img if self.focused else self.chart)
         n=self.end-self.begin
+        if self.drawshape.get():
+            for q in self.visible_tracks():
+                color='#ffadce' if 'V' in q['id'] else '#68ffef' if '+' in q['id'] else '#ffc37d'
+                for start,last,cx,cy,dist in q['pts']:
+                    xx=(dist-self.lo)*576/(self.hi-self.lo)
+                    yy=((start+last-1)/2-self.begin)*144/n
+                    plot.create_oval(xx-2,yy-2,xx+2,yy+2,fill=color,outline='#142637')
         row=(self.current-self.begin+.5)*144/n
         plot.create_line(0,row,576,row,fill='#50fbe7',dash=(4,3))
         if self.mark.get():
@@ -278,4 +326,5 @@ class Player:
     def next_hit(self):
         self.pause()
         if self.hits:self.show(next((k for k in self.hits if k>self.current),self.hits[0]))
+
 

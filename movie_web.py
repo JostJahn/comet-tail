@@ -15,6 +15,7 @@ def shell(tag,f):
     extra=''
     if tag=='18':
         extra='<button class="bend">Knick ab Bild 56</button><label><input class="shapes" type="checkbox" checked> Formen markieren</label>'
+    extra+='<label>Formspur <select class="formpick"><option>Alle</option></select></label><span class="formstat"></span>'
     attrs=' '.join(f'data-{key}="{png(key)}"' for key in ['plot-swan','plot-clear']+(['detail-clear','detail-swan'] if detail else []))
     return f"""
 <h3>Zeitraffer · {f['total']} Einzelaufnahmen</h3>
