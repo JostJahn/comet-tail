@@ -49,3 +49,14 @@
 !features.html
 !wind.html
 !gui_tracks8.py
+
+!compare.py
+!comparison_ui.py
+!comparison_web.py
+!comparison.js
+!gui11.py
+!examples/comparison.json
+!examples/Vergleich.csv
+!examples/singles.json
+!table.js
+!style.css

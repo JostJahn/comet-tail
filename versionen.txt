@@ -1,3 +1,4 @@
+2026-12-31 13:48:00 | Version=0.7.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Einzelbildgeschwindigkeiten, Vergleichsdiagramm und Beobachtungstabs.
 2026-12-31 09:09:16 | Version=0.6.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Einzelbildprüfung, geglättete Spuren und Bildregler mit Gamma.
 2026-12-31 08:06:52 | Version=0.5.1 | Artefakt=CometTail.exe, CometTail-Setup.exe | Stabiler Takt, abgesetzte Markierungen und optionaler Hintergrundausgleich.
 2026-12-31 06:40:59 | Version=0.5.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Formspuren, Projektion und Sonnenwindvergleich für fünf Nächte.

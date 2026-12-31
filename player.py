@@ -11,7 +11,7 @@ class Player:
     def __init__(self, parent, folder, tag):
         self.folder = Path(folder)
         self.w = w = tk.Toplevel(parent)
-        w.title('Comet Tail 0.6.0 · Zeitraffer · X09')
+        w.title('Comet Tail 0.7.0 · Zeitraffer · X09')
         w.configure(background='#081e38')
         w.columnconfigure(0, weight=1)
         w.rowconfigure(2, weight=1)
@@ -116,6 +116,7 @@ class Player:
         self.hint.pack(anchor='w',pady=4)
         ttk.Label(bottom,text='Gelb = Treffer. Türkis = ausgewählte Stelle.  '
                     'Pfeiltasten für Einzelbilder, K für Treffer, M für Markierung.',wraplength=610).pack(anchor='w')
+        w.state('zoomed')
         w.geometry(f"{min(1000,w.winfo_screenwidth()-60)}x{min(970,w.winfo_screenheight()-80)}")
         w.minsize(690,630)
         w.bind('<Left>',lambda e:self.step(-1))

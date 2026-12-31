@@ -9,10 +9,15 @@ if len(sys.argv)==5:
 mutex=ctypes.windll.kernel32.CreateMutexW(None,False,'Local\CometTailGui')
 if ctypes.windll.kernel32.GetLastError()==183: sys.exit()
 root=tk.Tk()
-root.title('Comet Tail 0.6.0 · Messreihen')
+root.title('Comet Tail 0.7.0 · Messreihen')
 base=Path(__file__).parent
 root.iconbitmap(str(base/'comet.ico'))
-p=ttk.Frame(root,padding=18)
+root.state('zoomed')
+book=ttk.Notebook(root)
+book.pack(fill='both',expand=True)
+tools=ttk.Frame(book)
+book.add(tools,text='Messreihen und FITS')
+p=ttk.Frame(tools,padding=18)
 p.pack(fill='both',expand=True)
 p.columnconfigure(1,weight=1)
 p.rowconfigure(5,weight=1)
@@ -48,7 +53,7 @@ import threading,queue,time,csv
 from science import analyze,model
 def laboratory():
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.6.0 · FITS und Modelle')
+    w.title('Comet Tail 0.7.0 · FITS und Modelle')
     box=ttk.Frame(w,padding=14)
     box.pack(fill='both',expand=True)
     box.columnconfigure(0,weight=1)
@@ -137,7 +142,7 @@ ttk.Button(p,text='FITS-Serie · Periodenprüfung · Wind und Spiraljet',command
 def view_report(title):
     from tkinter.scrolledtext import ScrolledText
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.6.0 · '+title)
+    w.title('Comet Tail 0.7.0 · '+title)
     text=ScrolledText(w,width=90,height=33,wrap='word',font=('Segoe UI',11),padx=16,pady=10)
     text.pack(fill='both',expand=True)
     text.tag_configure('head',font=('Segoe UI',15,'bold'),foreground='#12526b')
@@ -240,6 +245,8 @@ def examples():
     text.configure(state='disabled')
 ttk.Button(p,text='Beobachtungsbeispiele · Winkel und Knoten verstehen',command=examples).grid(row=9,columnspan=3,sticky='ew')
 ttk.Button(p,text='Zeitraffer und Sternfilter · SWAN im September 2025',command=lambda:Player(root,base/'examples','12')).grid(row=10,columnspan=3,sticky='ew')
+from comparison_ui import observations
+observations(book,base/'examples',lambda day:Player(root,base/'examples',day))
 root.mainloop()
 
 
