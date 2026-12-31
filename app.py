@@ -9,7 +9,7 @@ if len(sys.argv)==5:
 mutex=ctypes.windll.kernel32.CreateMutexW(None,False,'Local\CometTailGui')
 if ctypes.windll.kernel32.GetLastError()==183: sys.exit()
 root=tk.Tk()
-root.title('Comet Tail 0.5.1 · Messreihen')
+root.title('Comet Tail 0.6.0 · Messreihen')
 base=Path(__file__).parent
 root.iconbitmap(str(base/'comet.ico'))
 p=ttk.Frame(root,padding=18)
@@ -48,7 +48,7 @@ import threading,queue,time,csv
 from science import analyze,model
 def laboratory():
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.5.1 · FITS und Modelle')
+    w.title('Comet Tail 0.6.0 · FITS und Modelle')
     box=ttk.Frame(w,padding=14)
     box.pack(fill='both',expand=True)
     box.columnconfigure(0,weight=1)
@@ -137,7 +137,7 @@ ttk.Button(p,text='FITS-Serie · Periodenprüfung · Wind und Spiraljet',command
 def view_report(title):
     from tkinter.scrolledtext import ScrolledText
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.5.1 · '+title)
+    w.title('Comet Tail 0.6.0 · '+title)
     text=ScrolledText(w,width=90,height=33,wrap='word',font=('Segoe UI',11),padx=16,pady=10)
     text.pack(fill='both',expand=True)
     text.tag_configure('head',font=('Segoe UI',15,'bold'),foreground='#12526b')

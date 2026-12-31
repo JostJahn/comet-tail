@@ -11,10 +11,10 @@ class Player:
     def __init__(self, parent, folder, tag):
         self.folder = Path(folder)
         self.w = w = tk.Toplevel(parent)
-        w.title('Comet Tail 0.5.1 · Zeitraffer · X09')
+        w.title('Comet Tail 0.6.0 · Zeitraffer · X09')
         w.configure(background='#081e38')
         w.columnconfigure(0, weight=1)
-        w.rowconfigure(1, weight=1)
+        w.rowconfigure(2, weight=1)
         self.night = tk.StringVar(w,tag)
         self.mark = tk.BooleanVar(w,False)
         self.clean=tk.BooleanVar(w,False)
@@ -45,12 +45,34 @@ class Player:
         self.drawshape=tk.BooleanVar(w,True)
         self.counter=ttk.Label(top)
         self.counter.pack(side='right')
+        self.motion=json.loads((self.folder/'motion.json').read_text())
+        self.only=tk.BooleanVar(w,False)
+        self.controls=[]
+        self.adjust_job=None
+        strip=ttk.Frame(w,padding=(6,1))
+        strip.grid(row=1,column=0,sticky='ew')
+        for label,lo,hi,value in [('Kontrast',50,300,155),('Gamma',30,250,115),('Helligkeit',-80,80,0)]:
+            v=tk.IntVar(w,value)
+            self.controls.append(v)
+            title=ttk.Label(strip,text=label)
+            title.pack(side='left')
+            bar=ttk.Scale(strip,variable=v,from_=lo,to=hi,length=84)
+            bar.pack(side='left',fill='x',expand=True)
+            def refresh(x,title=title,label=label):
+                title.config(text=label+' '+(str(round(float(x))) if label=='Helligkeit' else f'{float(x)/100:.2f}'))
+                self.adjust()
+            bar.config(command=refresh)
+            v.trace_add('write',lambda *args,v=v,fn=refresh:fn(v.get()))
+            title.config(text=label+' '+(str(value) if label=='Helligkeit' else f'{value/100:.2f}'))
+        ttk.Button(strip,text='Neutral',command=lambda:self.set_levels(100,100,0)).pack(side='left')
+        ttk.Button(strip,text='Schweif',command=lambda:self.set_levels(155,115,0)).pack(side='left')
+        ttk.Checkbutton(strip,text='Nur Messungen',variable=self.only,command=lambda:self.show(self.current)).pack(side='left')
         self.canvas = tk.Canvas(w,width=960,height=536,highlightthickness=0,bg='#081e38')
-        self.canvas.grid(row=1,column=0,sticky='nsew')
+        self.canvas.grid(row=2,column=0,sticky='nsew')
         self.canvas.bind('<Configure>',lambda e:self.paint())
         self.canvas.bind('<Button-1>',lambda e:self.toggle())
         bottom=ttk.Frame(w,padding=8)
-        bottom.grid(row=2,column=0,sticky='ew')
+        bottom.grid(row=3,column=0,sticky='ew')
         tools=ttk.Frame(bottom)
         tools.pack(fill='x')
         ttk.Checkbutton(tools,text='Bildlupe 4×',variable=self.lens,command=self.paint).pack(side='left')
@@ -105,8 +127,22 @@ class Player:
         w.bind('<Destroy>',self.cleanup)
         self.load()
 
+    def adjust(self):
+        if self.adjust_job is not None:self.w.after_cancel(self.adjust_job)
+        def redraw():
+            self.adjust_job=None
+            if self.rows:self.show(self.current)
+        self.adjust_job=self.w.after(25,redraw)
+
+    def set_levels(self,*values):
+        for v,x in zip(self.controls,values):v.set(x)
+
+    def samples(self,q):
+        return self.motion[q['id']]['actual' if self.only.get() else 'smooth']
+
     def cleanup(self,event):
         if event.widget==self.w:
+            if self.adjust_job is not None:self.w.after_cancel(self.adjust_job)
             if self.job is not None:self.w.after_cancel(self.job)
             self.rows=[]
 
@@ -247,7 +283,7 @@ class Player:
             if self.drawshape.get():
                 for feature in self.visible_tracks():
                     gap=self.widths[feature['id']]*1.3*z
-                    for _,_,cx,cy,_ in feature['pts']:
+                    for _,_,cx,cy,_ in self.motion[feature['id']]['smooth']:
                         center=(cy*self.photo.height()-top)*z
                         if 0<=center<=img.height():
                             need=abs(center-img.height()/2)+gap
@@ -260,14 +296,14 @@ class Player:
         if self.drawshape.get():
             for q in self.visible_tracks():
                 color='#ffadce' if 'V' in q['id'] else '#68ffef' if '+' in q['id'] else '#ffc37d'
-                for start,last,cx,cy,dist in q['pts']:
+                for start,last,cx,cy,dist in self.samples(q):
                     if start<=self.current+1<=last:
                         xx,yy=coord(cx*960,cy*self.photo.height())
                         gap=max(16,self.widths[q['id']]*1.3*z*img.width()/960)
                         if x<=xx<=x+img.width() and y<=yy<=y+img.height():
                             for side in (-1,1):
                                 c.create_line(xx,yy+side*gap,xx,yy+side*(gap+12),fill=color,width=2)
-                            c.create_text(xx,max(13,yy-gap-14),text=q['id'],anchor='s',fill=color)
+                            c.create_text(xx,max(13,yy-gap-14),text=q['id'] if self.only.get() else '≈'+q['id'],anchor='s',fill=color)
         pos=self.rows[self.current][1]
         plot=self.plot
         plot.delete('all')
@@ -276,7 +312,7 @@ class Player:
         if self.drawshape.get():
             for q in self.visible_tracks():
                 color='#ffadce' if 'V' in q['id'] else '#68ffef' if '+' in q['id'] else '#ffc37d'
-                for start,last,cx,cy,dist in q['pts']:
+                for start,last,cx,cy,dist in self.samples(q):
                     xx=(dist-self.lo)*576/(self.hi-self.lo)
                     yy=((start+last-1)/2-self.begin)*144/n
                     plot.create_oval(xx-2,yy-2,xx+2,yy+2,fill=color,outline='#142637')
@@ -308,7 +344,8 @@ class Player:
             self.focused=False
             self.scale()
         utc,mark,blob=self.rows[self.current]
-        if self.flat.get():
+        contrast,gamma,light=[v.get() for v in self.controls]
+        if self.flat.get() or (contrast,gamma,light)!=(100,100,0):
             import base64,io,numpy as np
             from PIL import Image
             a=np.asarray(Image.open(io.BytesIO(base64.b64decode(blob))),dtype='f')
@@ -318,14 +355,16 @@ class Player:
                 y,x=np.ogrid[:h,:w]
                 x=x/w-.5;y=y/h-.5
                 self.surface=np.clip(A*x+B*y+C*x*x+D*y*y+E*x*y,-60,60).astype('f')
-            pixels=np.clip(a-self.surface+.5,0,255).astype('uint8')
+            level=np.arange(256,dtype='f')
+            lut=np.uint8(.5+255*np.clip(((level-55)*(contrast/100)+55+light)/255,0,1)**(100/max(1,gamma)))
+            pixels=lut[np.clip(a-self.surface+.5,0,255).astype('uint8') if self.flat.get() else a.astype('uint8')]
             self.photo=tk.PhotoImage(master=self.w,data=f'P5\n{w} {h}\n255\n'.encode()+pixels.tobytes(),format='ppm')
         else:self.photo=tk.PhotoImage(master=self.w,data=blob,format='png')
         self.seek.set(self.current+1)
         self.counter.config(text=f"Bild {self.current+1}/{len(self.rows)}   {utc[8:10]}.09. {utc[11:]} UTC")
         label=(f'Kandidat bei {mark[2]} Pixeln Kernabstand' if mark else 'Kein Treffer im aktuellen Bild')
         extra=f'  ·  Fadenkreuz bei {round(100+3348*self.target)} px' if self.target is not None else ''
-        self.hint.config(text=f'{label}  ·  {len(self.hits)} Treffer'+extra)
+        self.hint.config(text=('Nur Einzelmessungen' if self.only.get() else '≈ geglätteter Verlauf')+' · '+label+extra)
         self.paint()
 
     def pause(self):
