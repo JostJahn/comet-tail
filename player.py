@@ -11,12 +11,12 @@ class Player:
     def __init__(self, parent, folder, tag):
         self.folder = Path(folder)
         self.w = w = tk.Toplevel(parent)
-        w.title('Comet Tail 0.4.0 · Zeitraffer · X09')
+        w.title('Comet Tail 0.4.1 · Zeitraffer · X09')
         w.configure(background='#081e38')
         w.columnconfigure(0, weight=1)
         w.rowconfigure(1, weight=1)
         self.night = tk.StringVar(w,tag)
-        self.mark = tk.BooleanVar(w,True)
+        self.mark = tk.BooleanVar(w,False)
         self.clean=tk.BooleanVar(w,False)
         self.target=None
         self.meta=json.loads((self.folder/'tracks.json').read_text(encoding='utf8'))
@@ -35,6 +35,9 @@ class Player:
         self.focused=False
         self.detail=ttk.Button(top,text='Spur vergrößern',command=self.focus_track)
         self.detail.pack(side='left',padx=5)
+        self.bends=json.loads((self.folder/'bends.json').read_text())
+        self.lens=tk.BooleanVar(w,False)
+        self.drawshape=tk.BooleanVar(w,True)
         self.counter=ttk.Label(top)
         self.counter.pack(side='right')
         self.canvas = tk.Canvas(w,width=960,height=536,highlightthickness=0,bg='#081e38')
@@ -43,6 +46,11 @@ class Player:
         self.canvas.bind('<Button-1>',lambda e:self.toggle())
         bottom=ttk.Frame(w,padding=8)
         bottom.grid(row=2,column=0,sticky='ew')
+        tools=ttk.Frame(bottom)
+        tools.pack(fill='x')
+        ttk.Checkbutton(tools,text='Bildlupe 4×',variable=self.lens,command=self.paint).pack(side='left')
+        ttk.Checkbutton(tools,text='Knick und Aufhellung',variable=self.drawshape,command=self.paint).pack(side='left')
+        ttk.Button(tools,text='18.09. · Knick ab Bild 56',command=self.bend).pack(side='left')
         self.seek=tk.Scale(bottom,orient='horizontal',from_=1,to=2,showvalue=False,
                            highlightthickness=0,resolution=1)
         self.seek.pack(fill='x')
@@ -60,7 +68,7 @@ class Player:
         ttk.Combobox(bar,state='readonly',values=('1','2','5','10','15'),width=4,
                      textvariable=self.rate).pack(side='left',padx=4)
         ttk.Label(bar,text='Bilder/s').pack(side='left')
-        ttk.Checkbutton(bar,text='Kandidaten markieren',variable=self.mark,
+        ttk.Checkbutton(bar,text='Alttreffer',variable=self.mark,
                         command=self.paint).pack(side='left',padx=6)
         self.plot=tk.Canvas(bottom,width=576,height=144,highlightthickness=0,bg='#102e48',cursor='crosshair')
         self.plot.pack()
@@ -105,9 +113,18 @@ class Player:
         for v in ticks:
             axis.create_text((v-self.lo)*576/(self.hi-self.lo),10,text=str(v)+(' px' if v==self.hi else ''),fill='white',anchor='w' if v==self.lo else 'e' if v==self.hi else 'center')
 
+    def bend(self):
+        self.night.set('18')
+        self.lens.set(True)
+        self.clean.set(True)
+        self.mark.set(False)
+        self.drawshape.set(True)
+        self.load(55)
+
     def focus_track(self):
         self.pause()
         self.focused=not self.focused
+        self.lens.set(self.focused)
         self.scale()
         self.target=None
         self.show(self.data['pts'][0][0] if self.focused else self.current)
@@ -130,6 +147,7 @@ class Player:
         self.pause()
         self.hits=[]
         self.rows=[]
+        if self.night.get()=='18':self.summary.configure(text='Türkis · Knick in Bildern 56–100, rund 54–55 km/s. Rosa · unsichere Aufhellung in Bildern 46–100. Marken aus fünf Bildern, im Original zum Vergleich eingeblendet. Gelbe Alttreffer sind unbestätigt.')
         self.play.configure(state='disabled')
         self.canvas.delete('all')
         self.hint.config(text='Lade Einzelbilder …')
@@ -148,6 +166,7 @@ class Player:
             self.hint.config(text='Bildserie nicht verfügbar.')
             messagebox.showerror('Comet Tail',str(err),parent=self.w)
             return
+        if self.night.get()=='18':self.summary.configure(text='Türkis · Knick in Bildern 56–100, rund 54–55 km/s. Rosa · unsichere Aufhellung in Bildern 46–100. Marken aus fünf Bildern, im Original zum Vergleich eingeblendet. Gelbe Alttreffer sind unbestätigt.')
         self.play.configure(state="normal")
         self.hits=[i for i,row in enumerate(self.rows) if row[1] is not None]
         self.seek.configure(to=len(self.rows))
@@ -163,6 +182,19 @@ class Player:
         c.delete('all')
         w,h=c.winfo_width(),c.winfo_height()
         img=self.photo
+        left=top=0
+        z=1
+        if self.lens.get():
+            z=4
+            if self.night.get()=='18':mx,my=270,326
+            else:
+                q=self.target if self.target is not None else (.04 if self.night.get()=='21' else .45)
+                a,b=self.data['axis']
+                mx,my=[(v+q*(u-v))*d for v,u,d in zip(a,b,(img.width(),img.height()))]
+            left=max(0,min(img.width()-240,int(mx)-120))
+            top=max(0,min(img.height()-118,int(my)-59))
+            img=tk.PhotoImage(master=self.w,width=960,height=472)
+            img.tk.call(str(img),'copy',str(self.photo),'-from',left,top,left+240,top+118,'-zoom',4,4)
         if w>10 and h>10:
             import math
             factor=max(math.ceil(img.width()/w),math.ceil(img.height()/h))
@@ -170,6 +202,14 @@ class Player:
         self.display=img
         x,y=(w-img.width())//2,(h-img.height())//2
         c.create_image(x,y,anchor='nw',image=img)
+        def coord(px,py):return x+(px-left)*z*img.width()/960,y+(py-top)*z*img.height()/(472 if z==4 else self.photo.height())
+        if self.night.get()=='18' and self.drawshape.get():
+            for kind,label,color in [('Bogen','Knick','#45ffe0'),('Licht','Aufhellung?','#ffabdb')]:
+                for start,cx,cy,dist,strength in self.bends['morph'+kind]:
+                    if start<=self.current+1<start+5:
+                        xx,yy=coord(cx,cy)
+                        c.create_line(xx,yy-7,xx,yy-23,fill=color,width=2)
+                        c.create_text(xx,yy-24,text=label,anchor='s',fill=color,font=('Segoe UI',10,'bold'))
         pos=self.rows[self.current][1]
         plot=self.plot
         plot.delete('all')
@@ -187,10 +227,11 @@ class Player:
             plot.create_line(xx,0,xx,144,fill='#50fbe7')
             a,b=self.data['axis']
             px,py=[o+size*(v+(u-v)*self.target) for o,size,v,u in zip((x,y),(img.width(),img.height()),a,b)]
+            if z==4:px,py=coord((px-x)*960/img.width(),(py-y)*self.photo.height()/img.height())
             c.create_line(px-9,py,px+9,py,fill='#50fbe7',width=2)
             c.create_line(px,py-9,px,py+9,fill='#50fbe7',width=2)
         if self.mark.get() and pos:
-            px,py=x+pos[0]*img.width(),y+pos[1]*img.height()
+            px,py=coord(pos[0]*960,pos[1]*self.photo.height())
             for color,stroke in [('#081e38',4),('#ffd65b',2)]:
                 c.create_oval(px-12,py-12,px+12,py+12,outline=color,width=stroke,tags='candidate')
 
@@ -237,3 +278,4 @@ class Player:
     def next_hit(self):
         self.pause()
         if self.hits:self.show(next((k for k in self.hits if k>self.current),self.hits[0]))
+

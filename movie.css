@@ -34,3 +34,10 @@
 .teach div{flex:1;min-width:135px;background:#102e48;padding:12px;border-radius:6px}
 .teach svg{width:100%;display:block;max-height:105px;margin-bottom:8px}
 .movie .ticks span{width:max-content;white-space:nowrap;overflow-wrap:normal}
+
+.movie-stage{overflow:hidden}
+.movie .inner{position:relative;transform-origin:0 0}
+.bendmark,.cloudmark{position:absolute;transform:translate(-50%,-100%);color:#53ffdb;background:#041525e0;padding:1px 5px;font-size:clamp(11px,1vw,15px);pointer-events:none;margin-top:-17px}
+.cloudmark{color:#ffb4db;margin-top:17px;transform:translateX(-50%)}
+.bendmark:after,.cloudmark:after{content:'';position:absolute;left:50%;height:16px;border-left:2px solid currentColor;top:100%}
+.cloudmark:after{top:auto;bottom:100%}

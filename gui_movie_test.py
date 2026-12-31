@@ -8,6 +8,9 @@ def run():
  root.withdraw()
  folder=Path('examples')
  p=Player(root,folder,'28')
+ p.bend();root.update();assert p.current==55 and p.lens.get()
+ p.mark.set(True)
+ p.clean.set(False)
  root.update()
  for tag in ('28','12','18','20','21'):
   src=folder/('swan'+tag+'.json')

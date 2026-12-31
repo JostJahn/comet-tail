@@ -7,7 +7,34 @@
   const stage=get('.movie-stage'), ring=get('.movie-ring');
   const photo=el.closest('.observation').querySelector('figure:nth-of-type(2) img').cloneNode();
   photo.className='movie-photo';photo.alt='Zeitraffer vom '+tag+'. September 2025';
-  stage.prepend(photo);
+  const inner=get('.inner'),lens=get('.lens'),shapes=get('.shapes');
+  inner.append(photo,ring,get('.reticle'));
+  const shapes18={"morphBogen": [[56, 297.08, 318.43, 981, 4.27], [61, 302.99, 316.99, 1002, 4.83], [66, 310.87, 312.54, 1034, 4.67], [71, 315.46, 310.57, 1052, 4.83], [76, 321.9, 307.82, 1077, 4.9], [81, 327.42, 305.46, 1098, 4.32], [86, 332.01, 303.49, 1116, 4.51], [91, 339.37, 300.34, 1144, 5.02], [96, 343.57, 297.46, 1162, 4.61]], "morphLicht": [[46, 216.17, 353.05, 668, 4.9], [51, 219.45, 350.55, 683, 3.76], [56, 222.21, 349.37, 693, 5.28], [61, 234.16, 344.26, 739, 4.42], [66, 239.68, 341.9, 761, 5.19], [71, 241.13, 340.2, 768, 4.06], [76, 241.65, 338.88, 771, 5.34], [81, 246.78, 335.6, 793, 5.35], [86, 253.21, 332.85, 817, 5.64], [91, 256.5, 330.36, 832, 8.14], [96, 263.85, 327.21, 860, 7.61]], "origBogen": [[56, 295.76, 317.91, 977, 3.08], [61, 302.59, 316.07, 1002, 3.5], [66, 311.79, 312.14, 1038, 4.77], [71, 317.3, 309.78, 1059, 5.77], [76, 322.29, 308.73, 1077, 5.83], [81, 326.89, 306.77, 1095, 5.2], [86, 332.41, 304.41, 1116, 5.13], [91, 338.45, 300.74, 1141, 5.2], [96, 342.65, 297.85, 1158, 4.69]], "origLicht": [[46, 279.61, 325.91, 913, 0.55], [51, 230.35, 348.07, 722, 0.53], [56, 228.12, 347.93, 714, 1.47], [61, 243.75, 341.25, 775, 1.52], [66, 242.44, 340.72, 771, 2.01], [71, 241.13, 340.2, 768, 1.81], [76, 240.73, 339.28, 768, 2.25], [81, 248.09, 336.13, 796, 2.2], [86, 252.29, 333.24, 814, 2.25], [91, 256.5, 330.36, 832, 2.07], [96, 263.85, 327.21, 860, 2.06]]};
+  function magnify(){
+    const z=lens.checked?4:1;
+    const q=target!==null?(target-100)/3348:(tag==='21'?.04:.45);
+    let [x,y]=tag==='18'?[270/960,326/472]:axis[0].map((v,n)=>v+q*(axis[1][n]-v));
+    const offset=v=>Math.min(0,Math.max(1-z,.5-z*v));
+    const dx=offset(x),dy=offset(y);
+    inner.style.transform='translate('+100*dx+'%,'+100*dy+'%) scale('+z+')';
+    if(!shapes)return;
+    for(const [cls,kind] of [['.bendmark','Bogen'],['.cloudmark','Licht']]){
+      const p=shapes18['morph'+kind].find(r=>r[0]<=i+1&&i+1<r[0]+5);
+      const label=get(cls);label.hidden=!p||!shapes.checked||!rows.length;
+      if(p){label.style.left=100*(dx+z*p[1]/960)+'%';label.style.top=100*(dy+z*p[2]/472)+'%'}
+    }
+  }
+  lens.onchange=magnify;
+  if(shapes){
+   shapes.onchange=magnify;
+   get('.bend').onclick=async()=>{
+    if(loading)return;
+    pause();focused=false;target=null;geometry();
+    if(key!=='clear'){clean.checked=true;await change()}
+    if(rows.length!==total)return;
+    shapes.checked=lens.checked=true;mark.checked=false;await show(55);
+   };
+  }
   const track=get('.movie-seek'), play=get('.play'), mark=get('.mark'), rate=get('select');
   const stamp=get('.movie-stamp'), state=get('.movie-state'), load=get('.movie-load');
   const jump=get('.jump'),prev=get('.prev'),next=get('.next'), zoom=get('.movie-zoom');
@@ -28,7 +55,7 @@
    get('.extent').textContent='Bild '+(first+1)+' bis '+end;
    if(focus)focus.textContent=focused?'Ganze Nacht':'Spur vergrößern';
    get('.mode-name').textContent=cleanView?'Sternreduziert':'Original mit Sternen';
-   get('.mode-help').textContent=cleanView?'Gelb zeigt die neu vermessenen Maxima der Prüfspur. Blau kennzeichnet Messlücken.':'Die gelben Kreise zeigen einzelne Treffer der früheren Testgeraden.';
+   get('.mode-help').textContent=cleanView?'Gelb zeigt bei Bedarf die alten Einzelmessungen. Blau kennzeichnet Messlücken.':'Die gelben Kreise zeigen einzelne Treffer der früheren Testgeraden.';
    const ticks=get('.ticks');
    ticks.replaceChildren();
    for(const v of (focused?[lo,lo+100,lo+200,hi]:[100,1000,2000,3000,3448])){
@@ -72,13 +99,13 @@
    return cache.get(n);
   }
   function overlay(){
-   pointer();drawHits();
+   pointer();drawHits();magnify();
    const p=rows[i][1];
    ring.hidden=!(mark.checked&&p);
    if(p){
     ring.style.left=p[0]*100+'%';ring.style.top=p[1]*100+'%';
     state.textContent='Kandidat bei '+p[2]+' Pixeln Kernabstand';
-   }else state.textContent='Kein Treffer im aktuellen Bild';
+   }else state.textContent='Kein gelber Alttreffer im aktuellen Bild';
   }
   function pause(){
    requested=false;busy=false;
@@ -208,7 +235,7 @@
     const desired=!focused;
     if(desired&&key!=='clear'){clean.checked=true;await change()}
     if(rows.length!==total)return;
-    focused=desired;geometry();
+    focused=desired;lens.checked=desired;geometry();
     get('.probe').textContent='Zeit ↓ · Klicke ins Diagramm, um dieselbe Stelle im Foto zu sehen.';
     await show(focused?limits[2]+2:i);
   };
@@ -255,3 +282,4 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
  }
 })();
+

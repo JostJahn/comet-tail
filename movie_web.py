@@ -12,6 +12,9 @@ def shell(tag,f):
         wide=(f"Bei einer um zwei Anzeigepixel erweiterten Maske liegt die beste Spur in den Bildern {w['pts'][0][0]+1}–{w['pts'][-1][0]+1} bei {w['speed']:.1f} km/s.".replace('.',',',1) if w['pts'] else 'Mit erweiterter Maske bleibt keine auswärts gerichtete Spur übrig.')
         return f"Im Messstreifen wurden {str(m['masked']).replace('.',',')} % der Proben maskiert. "+wide+" Auch außerhalb des Schweifs können Helligkeitsschwankungen eine Spur vortäuschen."
     detail='<button class="focus-track" disabled>Spur vergrößern</button>' if m['pts'] else ''
+    extra=''
+    if tag=='18':
+        extra='<button class="bend">Knick ab Bild 56</button><label><input class="shapes" type="checkbox" checked> Formen markieren</label>'
     attrs=' '.join(f'data-{key}="{png(key)}"' for key in ['plot-swan','plot-clear']+(['detail-clear','detail-swan'] if detail else []))
     return f"""
 <h3>Zeitraffer · {f['total']} Einzelaufnahmen</h3>
@@ -19,7 +22,8 @@ def shell(tag,f):
 <div class="movie-controls"><label><input class="clean" type="checkbox"> Sterne reduzieren</label>{detail}
 <span class="mode-name">Original mit Sternen</span></div>
 <div class="movie-info"><span class="movie-stamp">Vorschau · Bild {f['n']}</span><span class="movie-load">Laden beim Start · {mb:.1f} MB</span></div>
-<div class="movie-stage"><span class="reticle" hidden></span><span hidden class="movie-ring"></span></div>
+<div class="movie-controls"><label><input type="checkbox" class="lens"> Bildlupe 4×</label>{extra}</div>
+<div class="movie-stage"><div class="inner"></div><span class="bendmark" hidden>Knick</span><span class="cloudmark" hidden>Aufhellung?</span><span class="reticle" hidden></span><span hidden class="movie-ring"></span></div>
 <input class="movie-seek" aria-label="Bildnummer" type="range" min="1" max="{f['total']}" value="{f['n']}" step="1" disabled>
 <div class="movie-controls">
 <button class="play">Zeitraffer starten</button>
@@ -28,7 +32,7 @@ def shell(tag,f):
 <button class="movie-zoom">Vollbild</button>
 </div>
 <div class="movie-controls">
-<label><input class="mark" type="checkbox" checked> Kandidaten markieren</label>
+<label><input class="mark" type="checkbox"> Alttreffer zeigen</label>
 <button class="jump" disabled>Nächster Treffer</button></div>
 <div class="movie-info"><span class="movie-state">Gelbe Ringe kennzeichnen einzelne Treffer, keine bestätigte Bahn.</span></div>
 <div class="readout"><strong>Weg-Zeit-Diagramm</strong> · <span class="extent">Bild 1 bis {f['total']}</span></div>
