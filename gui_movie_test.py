@@ -29,6 +29,28 @@ def run():
   p.show(0);p.toggle();root.after(800,root.quit);root.mainloop()
   p.pause()
   assert p.current>=1
-  print('GUI OK',tag,len(p.rows),p.hits,flush=True)
+  old=p.rows[p.current][0]
+  p.switch()
+  root.update()
+  assert p.rows[p.current][0]==old
+  assert p.hits==[entry[0] for entry in p.data['pts']]
+  p.locate(type('Click',(),dict(x=200,y=72))())
+  assert p.current==len(p.rows)//2 and p.target is not None
+  if p.hits:
+   p.focus_track()
+   root.update()
+   assert p.focused and p.current==p.hits[0]
+   p.locate(type('Click',(),dict(x=288,y=72))())
+   assert abs(100+3348*p.target-(p.lo+p.hi)/2)<.01
+   p.focus_track()
+   p.next_hit()
+   assert p.current in p.hits and len(p.canvas.find_withtag('candidate'))==2
+   p.toggle_marks()
+   assert not p.canvas.find_withtag('candidate')
+   p.toggle_marks()
+  before=p.rows[p.current][0]
+  p.switch()
+  assert before==p.rows[p.current][0]
+  print('GUI OK' ,tag,len(p.rows),p.hits,flush=True)
  root.destroy()
 if __name__=='__main__':run()

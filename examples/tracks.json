@@ -1,0 +1,481 @@
+{
+  "12": {
+    "score": 0.0,
+    "pts": [],
+    "reverse": 0.0,
+    "shuffle": 99,
+    "km": 353.10268177860485,
+    "masked": 14.2,
+    "total": 129,
+    "peaks": 645,
+    "axis": [
+      [
+        0.072123,
+        0.883582
+      ],
+      [
+        0.972845,
+        0.085665
+      ]
+    ],
+    "description": "Keine zusammenhängende Folge nach der Sternmaskierung. Eine Geschwindigkeit lässt sich hier nicht bestimmen.",
+    "checks": {
+      "left": {
+        "score": 4.96645,
+        "pts": [
+          [
+            85,
+            742
+          ],
+          [
+            86,
+            747
+          ],
+          [
+            88,
+            749
+          ],
+          [
+            89,
+            755
+          ],
+          [
+            90,
+            755
+          ]
+        ],
+        "speed": 140.86437598565144,
+        "err": 23.639310530370544,
+        "duration": 96.64300000000003,
+        "span": 6
+      },
+      "right": {
+        "score": 0.0,
+        "pts": []
+      },
+      "wide": {
+        "score": 4.30703,
+        "pts": [
+          [
+            11,
+            125
+          ],
+          [
+            13,
+            127
+          ],
+          [
+            14,
+            129
+          ],
+          [
+            16,
+            134
+          ]
+        ],
+        "speed": 98.9464466494771,
+        "err": 16.183983160731167,
+        "duration": 96.76400000000001,
+        "span": 6
+      }
+    }
+  },
+  "18": {
+    "score": 6.27284,
+    "pts": [
+      [
+        70,
+        214
+      ],
+      [
+        71,
+        217
+      ],
+      [
+        72,
+        212
+      ],
+      [
+        74,
+        219
+      ],
+      [
+        75,
+        218
+      ],
+      [
+        77,
+        221
+      ],
+      [
+        78,
+        225
+      ],
+      [
+        79,
+        225
+      ]
+    ],
+    "speed": 46.3244060528784,
+    "err": 8.877306947056947,
+    "duration": 219.02099999999996,
+    "span": 10,
+    "reverse": 4.06296,
+    "shuffle": 2,
+    "km": 294.64014165749495,
+    "masked": 9.8,
+    "total": 104,
+    "peaks": 584,
+    "axis": [
+      [
+        0.070304,
+        0.873518
+      ],
+      [
+        0.973041,
+        0.088046
+      ]
+    ],
+    "description": "Bilder 71–80 · 8 von 10 Bildern mit Maximum. Von 742 auf 775 Pixel in 219,0 s. Geradenanpassung an die Maxima ergibt 46,3 ± 8,9 km/s in der Bildebene. Bei 2 von 99 Zeitmischungen fand sich eine mindestens ebenso starke Spur. Die Gegenrichtung ist schwächer. Kein gesicherter Knoten. Die größere Sternmaske bevorzugt einen früheren Abschnitt.",
+    "checks": {
+      "left": {
+        "score": 5.11479,
+        "pts": [
+          [
+            9,
+            900
+          ],
+          [
+            10,
+            903
+          ],
+          [
+            12,
+            906
+          ],
+          [
+            13,
+            905
+          ],
+          [
+            14,
+            908
+          ]
+        ],
+        "speed": 50.35135641662728,
+        "err": 10.449422464995417,
+        "duration": 121.47799999999998,
+        "span": 6
+      },
+      "right": {
+        "score": 4.34168,
+        "pts": [
+          [
+            88,
+            69
+          ],
+          [
+            89,
+            75
+          ],
+          [
+            91,
+            85
+          ],
+          [
+            93,
+            90
+          ]
+        ],
+        "speed": 153.17640875145372,
+        "err": 18.9865507835662,
+        "duration": 121.7470000000003,
+        "span": 6
+      },
+      "wide": {
+        "score": 6.01396,
+        "pts": [
+          [
+            62,
+            201
+          ],
+          [
+            63,
+            199
+          ],
+          [
+            65,
+            208
+          ],
+          [
+            67,
+            212
+          ],
+          [
+            69,
+            211
+          ],
+          [
+            70,
+            214
+          ],
+          [
+            71,
+            218
+          ]
+        ],
+        "speed": 67.80665447573581,
+        "err": 10.104738810116228,
+        "duration": 218.88599999999997,
+        "span": 10
+      }
+    },
+    "focus": [
+      600,
+      900,
+      68,
+      82
+    ]
+  },
+  "20": {
+    "score": 0.0,
+    "pts": [],
+    "reverse": 6.2276,
+    "shuffle": 99,
+    "km": 275.7896780169187,
+    "masked": 11.3,
+    "total": 133,
+    "peaks": 716,
+    "axis": [
+      [
+        0.069506,
+        0.864494
+      ],
+      [
+        0.973553,
+        0.095931
+      ]
+    ],
+    "description": "Keine zusammenhängende Folge nach der Sternmaskierung. Eine Geschwindigkeit lässt sich hier nicht bestimmen.",
+    "checks": {
+      "left": {
+        "score": 4.10543,
+        "pts": [
+          [
+            47,
+            660
+          ],
+          [
+            49,
+            663
+          ],
+          [
+            51,
+            669
+          ],
+          [
+            52,
+            675
+          ]
+        ],
+        "speed": 98.73521001815458,
+        "err": 18.66561080516208,
+        "duration": 121.43000000000006,
+        "span": 6
+      },
+      "right": {
+        "score": 3.80024,
+        "pts": [
+          [
+            121,
+            453
+          ],
+          [
+            123,
+            460
+          ],
+          [
+            124,
+            462
+          ],
+          [
+            126,
+            474
+          ]
+        ],
+        "speed": 140.15811965037057,
+        "err": 19.580576554904937,
+        "duration": 121.46000000000004,
+        "span": 6
+      },
+      "wide": {
+        "score": 4.2987,
+        "pts": [
+          [
+            127,
+            86
+          ],
+          [
+            129,
+            96
+          ],
+          [
+            130,
+            100
+          ],
+          [
+            132,
+            105
+          ]
+        ],
+        "speed": 129.6568263473871,
+        "err": 16.742034948991293,
+        "duration": 121.48000000000002,
+        "span": 6
+      }
+    }
+  },
+  "21": {
+    "score": 5.78957,
+    "pts": [
+      [
+        103,
+        36
+      ],
+      [
+        104,
+        37
+      ],
+      [
+        106,
+        44
+      ],
+      [
+        108,
+        48
+      ]
+    ],
+    "speed": 84.2542352190169,
+    "err": 8.873994064161634,
+    "duration": 121.46000000000004,
+    "span": 6,
+    "reverse": 6.31862,
+    "shuffle": 8,
+    "km": 266.5442411535531,
+    "masked": 11.0,
+    "total": 130,
+    "peaks": 730,
+    "axis": [
+      [
+        0.074194,
+        0.892349
+      ],
+      [
+        0.973093,
+        0.087444
+      ]
+    ],
+    "description": "Bilder 104–109 · 4 von 6 Bildern mit Maximum. Von 208 auf 244 Pixel in 121,5 s. Geradenanpassung an die Maxima ergibt 84,3 ± 8,9 km/s in der Bildebene. Bei 8 von 99 Zeitmischungen fand sich eine mindestens ebenso starke Spur. Die Gegenrichtung ist stärker oder gleich stark. Kein gesicherter Knoten. Die Spur liegt nahe der Koma und verschwindet bei größerer Sternmaske.",
+    "checks": {
+      "left": {
+        "score": 0.0,
+        "pts": []
+      },
+      "right": {
+        "score": 6.22712,
+        "pts": [
+          [
+            92,
+            558
+          ],
+          [
+            93,
+            561
+          ],
+          [
+            95,
+            561
+          ],
+          [
+            96,
+            562
+          ],
+          [
+            97,
+            566
+          ]
+        ],
+        "speed": 40.60712778368061,
+        "err": 12.192287430494863,
+        "duration": 121.36900000000014,
+        "span": 6
+      },
+      "wide": {
+        "score": 0.0,
+        "pts": []
+      }
+    },
+    "focus": [
+      100,
+      400,
+      101,
+      111
+    ]
+  },
+  "28": {
+    "score": 0.0,
+    "pts": [],
+    "reverse": 3.98898,
+    "shuffle": 99,
+    "km": 205.98512447241822,
+    "masked": 5.7,
+    "total": 23,
+    "peaks": 165,
+    "axis": [
+      [
+        0.077674,
+        0.909963
+      ],
+      [
+        0.972556,
+        0.080283
+      ]
+    ],
+    "description": "Keine zusammenhängende Folge nach der Sternmaskierung. Eine Geschwindigkeit lässt sich hier nicht bestimmen.",
+    "checks": {
+      "left": {
+        "score": 0.0,
+        "pts": []
+      },
+      "right": {
+        "score": 0.0,
+        "pts": []
+      },
+      "wide": {
+        "score": 4.35444,
+        "pts": [
+          [
+            0,
+            503
+          ],
+          [
+            2,
+            521
+          ],
+          [
+            4,
+            529
+          ],
+          [
+            5,
+            540
+          ]
+        ],
+        "speed": 222.18893680287047,
+        "err": 26.32351411691771,
+        "duration": 96.407,
+        "span": 6
+      }
+    }
+  }
+}

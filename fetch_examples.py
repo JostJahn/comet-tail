@@ -7,8 +7,7 @@ from urllib.request import urlopen
 def fetch():
     root=Path(__file__).resolve().parent
     expected=json.loads((root/'movies.sha256.json').read_text(encoding='ascii'))
-    for tag in ('12','18','20','21','28'):
-        name='swan'+tag+'.json'
+    for name in expected:
         dest=root/'examples'/name
         if dest.exists():
             local=dest.read_bytes()

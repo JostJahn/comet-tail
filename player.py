@@ -11,12 +11,15 @@ class Player:
     def __init__(self, parent, folder, tag):
         self.folder = Path(folder)
         self.w = w = tk.Toplevel(parent)
-        w.title('Comet Tail 0.3.0 · Zeitraffer · X09')
+        w.title('Comet Tail 0.4.0 · Zeitraffer · X09')
         w.configure(background='#081e38')
         w.columnconfigure(0, weight=1)
         w.rowconfigure(1, weight=1)
         self.night = tk.StringVar(w,tag)
         self.mark = tk.BooleanVar(w,True)
+        self.clean=tk.BooleanVar(w,False)
+        self.target=None
+        self.meta=json.loads((self.folder/'tracks.json').read_text(encoding='utf8'))
         self.rate = tk.StringVar(w,'5')
         self.busy = False
         self.job = None
@@ -28,6 +31,10 @@ class Player:
         box=ttk.Combobox(top,textvariable=self.night,state='readonly',values=NIGHTS,width=4)
         box.pack(side='left',padx=8)
         box.bind('<<ComboboxSelected>>',lambda e:self.load())
+        ttk.Checkbutton(top,text='Sterne reduzieren',variable=self.clean,command=self.change).pack(side='left')
+        self.focused=False
+        self.detail=ttk.Button(top,text='Spur vergrößern',command=self.focus_track)
+        self.detail.pack(side='left',padx=5)
         self.counter=ttk.Label(top)
         self.counter.pack(side='right')
         self.canvas = tk.Canvas(w,width=960,height=536,highlightthickness=0,bg='#081e38')
@@ -49,19 +56,31 @@ class Player:
             control=ttk.Button(bar,text=label,command=fn)
             control.pack(side='left',padx=2)
             if label=='Start': self.play=control
+            if label=='Nächster Treffer': self.jump=control
         ttk.Combobox(bar,state='readonly',values=('1','2','5','10','15'),width=4,
                      textvariable=self.rate).pack(side='left',padx=4)
         ttk.Label(bar,text='Bilder/s').pack(side='left')
         ttk.Checkbutton(bar,text='Kandidaten markieren',variable=self.mark,
                         command=self.paint).pack(side='left',padx=6)
-        self.hint=ttk.Label(bottom,wraplength=730,justify='left')
+        self.plot=tk.Canvas(bottom,width=576,height=144,highlightthickness=0,bg='#102e48',cursor='crosshair')
+        self.plot.pack()
+        self.plot.bind('<Button-1>',self.locate)
+        axis=tk.Canvas(bottom,width=576,height=21,highlightthickness=0,bg='#102e48')
+        axis.pack()
+        self.axis=axis
+        ttk.Label(bottom,text='Zeit ↓ · Eine Zeile pro Foto. Abstand vom Kopf → · Eine helle Spur nach rechts unten läuft auswärts. Ein Klick zeigt das Foto und den Ort. Blau = Messlücke.',wraplength=600).pack()
+        self.summary=ttk.Label(bottom,wraplength=720,justify='left')
+        self.summary.pack(anchor='w')
+        bottom.bind('<Configure>',lambda e:self.summary.configure(wraplength=max(420,e.width-24)))
+        self.hint=ttk.Label(bottom,wraplength=610,justify='left')
         self.hint.pack(anchor='w',pady=4)
-        ttk.Label(bottom,text='Ring = auffällige Einzelmessung. Keine bestätigte Knotenbahn.  '
-                    'Pfeiltasten für Einzelbilder, K für Treffer, M für Markierung.',wraplength=730).pack(anchor='w')
-        w.geometry(f"{min(1000,w.winfo_screenwidth()-60)}x{min(765,w.winfo_screenheight()-95)}")
-        w.minsize(630,430)
+        ttk.Label(bottom,text='Gelb = Treffer. Türkis = ausgewählte Stelle.  '
+                    'Pfeiltasten für Einzelbilder, K für Treffer, M für Markierung.',wraplength=610).pack(anchor='w')
+        w.geometry(f"{min(1000,w.winfo_screenwidth()-60)}x{min(970,w.winfo_screenheight()-80)}")
+        w.minsize(690,630)
         w.bind('<Left>',lambda e:self.step(-1))
         w.bind('<Right>',lambda e:self.step(1))
+        w.bind('<s>',lambda e:self.switch())
         w.bind('<k>',lambda e:self.next_hit())
         w.bind('<m>',lambda e:self.toggle_marks())
         w.bind('<Escape>',lambda e:w.destroy())
@@ -77,7 +96,37 @@ class Player:
         self.mark.set(not self.mark.get())
         self.paint()
 
-    def load(self):
+    def scale(self):
+        self.lo,self.hi,self.begin,self.end=self.data['focus'] if self.focused else (100,3448,0,len(self.rows))
+        self.detail.configure(text='Ganze Nacht' if self.focused else 'Spur vergrößern',state='normal' if self.data['pts'] else 'disabled')
+        axis=self.axis
+        axis.delete('all')
+        ticks=range(self.lo,self.hi+1,100) if self.focused else (100,1000,2000,3000,3448)
+        for v in ticks:
+            axis.create_text((v-self.lo)*576/(self.hi-self.lo),10,text=str(v)+(' px' if v==self.hi else ''),fill='white',anchor='w' if v==self.lo else 'e' if v==self.hi else 'center')
+
+    def focus_track(self):
+        self.pause()
+        self.focused=not self.focused
+        self.scale()
+        self.target=None
+        self.show(self.data['pts'][0][0] if self.focused else self.current)
+
+    def switch(self):
+        self.clean.set(not self.clean.get())
+        self.change()
+
+    def change(self):
+        self.load(self.current,True)
+
+    def locate(self,e):
+        if not self.rows:return
+        self.pause()
+        self.target=(self.lo-100+(self.hi-self.lo)*min(1,max(0,e.x/576)))/3348
+        self.show(min(self.end-1,max(self.begin,self.begin+int(e.y*(self.end-self.begin)/144))))
+
+    def load(self,index=0,keep=False):
+        if not keep:self.target=None;self.focused=False
         self.pause()
         self.hits=[]
         self.rows=[]
@@ -86,7 +135,15 @@ class Player:
         self.hint.config(text='Lade Einzelbilder …')
         self.w.update_idletasks()
         try:
-            self.rows=json.loads((self.folder/f'swan{self.night.get()}.json').read_bytes())['frames']
+            tag=self.night.get()
+            key='clear' if self.clean.get() else 'swan'
+            self.chart=tk.PhotoImage(master=self.w,file=str(self.folder/f'plot-{key}{tag}.png'))
+            self.rows=json.loads((self.folder/f'{key}{tag}.json').read_bytes())['frames']
+            self.data=self.meta[tag]
+            if self.data['pts']:self.detail_img=tk.PhotoImage(master=self.w,file=str(self.folder/f'detail-{key}{tag}.png'))
+            self.scale()
+            self.summary.config(text=self.data['description'] if self.clean.get() else
+                'Original mit Sternen. Gelbe Ringe zeigen einzelne Treffer der alten Testgeraden. Für die neu vermessenen Maxima „Sterne reduzieren“ einschalten (S).')
         except (OSError,ValueError,KeyError) as err:
             self.hint.config(text='Bildserie nicht verfügbar.')
             messagebox.showerror('Comet Tail',str(err),parent=self.w)
@@ -94,7 +151,8 @@ class Player:
         self.play.configure(state="normal")
         self.hits=[i for i,row in enumerate(self.rows) if row[1] is not None]
         self.seek.configure(to=len(self.rows))
-        self.show(0)
+        self.jump.configure(state='normal' if self.hits else 'disabled')
+        self.show(index)
 
     def scrub(self):
         if self.rows and not self.busy:self.show(self.seek.get()-1)
@@ -105,12 +163,32 @@ class Player:
         c.delete('all')
         w,h=c.winfo_width(),c.winfo_height()
         img=self.photo
-        if w>10 and (w<img.width() or h<img.height()):
-            img=img.subsample(2)
+        if w>10 and h>10:
+            import math
+            factor=max(math.ceil(img.width()/w),math.ceil(img.height()/h))
+            if factor>1:img=img.subsample(factor)
         self.display=img
         x,y=(w-img.width())//2,(h-img.height())//2
         c.create_image(x,y,anchor='nw',image=img)
         pos=self.rows[self.current][1]
+        plot=self.plot
+        plot.delete('all')
+        plot.create_image(0,0,anchor='nw',image=self.detail_img if self.focused else self.chart)
+        n=self.end-self.begin
+        row=(self.current-self.begin+.5)*144/n
+        plot.create_line(0,row,576,row,fill='#50fbe7',dash=(4,3))
+        if self.mark.get():
+            for j in self.hits:
+                xx=(self.rows[j][1][2]-self.lo)*576/(self.hi-self.lo)
+                yy=(j-self.begin+.5)*144/n
+                plot.create_oval(xx-3,yy-3,xx+3,yy+3,fill='#ffd65b',outline='#112233')
+        if self.target is not None:
+            xx=(100+3348*self.target-self.lo)*576/(self.hi-self.lo)
+            plot.create_line(xx,0,xx,144,fill='#50fbe7')
+            a,b=self.data['axis']
+            px,py=[o+size*(v+(u-v)*self.target) for o,size,v,u in zip((x,y),(img.width(),img.height()),a,b)]
+            c.create_line(px-9,py,px+9,py,fill='#50fbe7',width=2)
+            c.create_line(px,py-9,px,py+9,fill='#50fbe7',width=2)
         if self.mark.get() and pos:
             px,py=x+pos[0]*img.width(),y+pos[1]*img.height()
             for color,stroke in [('#081e38',4),('#ffd65b',2)]:
@@ -118,13 +196,18 @@ class Player:
 
     def show(self,i):
         if not self.rows:return
+        if self.focused and self.busy and i>=self.end:i=self.begin
         self.current=i%len(self.rows)
+        if self.focused and not self.begin<=self.current<self.end:
+            self.focused=False
+            self.scale()
         utc,mark,blob=self.rows[self.current]
         self.photo=tk.PhotoImage(master=self.w,data=blob,format='png')
         self.seek.set(self.current+1)
         self.counter.config(text=f"Bild {self.current+1}/{len(self.rows)}   {utc[8:10]}.09. {utc[11:]} UTC")
         label=(f'Kandidat bei {mark[2]} Pixeln Kernabstand' if mark else 'Kein Treffer im aktuellen Bild')
-        self.hint.config(text=f'{label}   ·   {len(self.hits)} Treffer in dieser Nacht')
+        extra=f'  ·  Fadenkreuz bei {round(100+3348*self.target)} px' if self.target is not None else ''
+        self.hint.config(text=f'{label}  ·  {len(self.hits)} Treffer'+extra)
         self.paint()
 
     def pause(self):

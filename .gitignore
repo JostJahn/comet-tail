@@ -24,3 +24,15 @@
 !gui_movie_test.py
 !fetch_examples.py
 !movies.sha256.json
+!examples/tracks.json
+!clean_movies.py
+!track_swan.py
+!controls.py
+!charts.py
+!focus6.py
+!verify6.py
+!guide.html
+!methods6.html
+!movie.js
+!movie.css
+!movie_web.py

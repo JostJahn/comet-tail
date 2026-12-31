@@ -1,8 +1,8 @@
-﻿[Setup]
+[Setup]
 AppId=JostJahn.CometTail
 AppName=Comet Tail
 AppPublisher=Jost Jahn
-AppVersion=0.3.0
+AppVersion=0.4.0
 DefaultDirName={localappdata}\Programs\CometTail
 PrivilegesRequired=lowest
 SetupLogging=yes
@@ -20,6 +20,7 @@ Name: "desktopicon"; Description: "Desktopverknüpfung erstellen"
 [Files]
 Source: "dist\CometTail\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "examples\swan*.json"; DestDir: "{app}\_internal\examples"; Flags: ignoreversion
+Source: "examples\clear*.json"; DestDir: "{app}\_internal\examples"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\Comet Tail\Comet Tail"; Filename: "{app}\CometTail.exe"
 Name: "{autoprograms}\Comet Tail\Hilfe"; Filename: "{app}\_internal\index.html"
