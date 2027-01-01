@@ -9,7 +9,7 @@ if len(sys.argv)==5:
 mutex=ctypes.windll.kernel32.CreateMutexW(None,False,'Local\CometTailGui')
 if ctypes.windll.kernel32.GetLastError()==183: sys.exit()
 root=tk.Tk()
-root.title('Comet Tail 0.8.0 · Schweifanalyse')
+root.title('Comet Tail 0.9.0 · Schweifanalyse')
 base=Path(__file__).parent
 root.iconbitmap(str(base/'comet.ico'))
 root.geometry(f'{max(960,root.winfo_screenwidth()-60)}x{max(620,root.winfo_screenheight()-100)}')
@@ -58,7 +58,7 @@ def laboratory(loaded=None):
     if loaded is None and desk.loaded and all(r[1] for r in desk.loaded):
         loaded=[r[3] for r in desk.loaded]
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.8.0 · FITS und Modelle')
+    w.title('Comet Tail 0.9.0 · FITS und Modelle')
     box=ttk.Frame(w,padding=14)
     box.pack(fill='both',expand=True)
     box.columnconfigure(0,weight=1)
@@ -150,7 +150,7 @@ ttk.Button(p,text='FITS-Serie · Periodenprüfung · Wind und Spiraljet',command
 def view_report(title):
     from tkinter.scrolledtext import ScrolledText
     w=tk.Toplevel(root)
-    w.title('Comet Tail 0.8.0 · '+title)
+    w.title('Comet Tail 0.9.0 · '+title)
     text=ScrolledText(w,width=90,height=33,wrap='word',font=('Segoe UI',11),padx=16,pady=10)
     text.pack(fill='both',expand=True)
     text.tag_configure('head',font=('Segoe UI',15,'bold'),foreground='#12526b')

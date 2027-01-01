@@ -64,3 +64,10 @@
 !dashboard.py
 !astrometry.py
 !version12.txt
+
+!series.py
+!series_ui.py
+!series_help.html
+!validate13.py
+!astap_windows.py
+!guard13.py

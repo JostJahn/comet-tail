@@ -45,3 +45,11 @@ Die Standardansicht in dashboard.py verbindet sechs Teilfenster. Doppelklick und
 astrometry.py prüft das WCS mit Astropy und führt ASTAP ausschließlich mit einer temporären Kopie aus. Für FITS mit Brennweite und Pixelgröße wird die Bildhöhe berechnet. Für andere Aufnahmen einschließlich JPEG sucht ASTAP automatisch. Für die WCS-Lösung werden ein passender Sternkatalog und ein hinreichend sternreiches Bild benötigt. Ein Bild ohne Lösung bleibt zur Ansicht verfügbar. Arbeitskopien für eine spätere Verwendung vor Programmende als FITS speichern. Die Formmessungen im Archiv werden nicht auf eigene Bilder übertragen.
 
 Zum Bauen Python 3.11, NumPy, Pillow, Astropy, PyInstaller und Inno Setup verwenden. Die Daten der fünf Nächte vorab mit fetch_examples.py laden. Die Tests test_model.py und test_science.py betreffen die numerischen Routinen.
+
+## Serienanalyse 0.9.0
+
+series.py misst aus Bilddaten und geprüften WCS-Lösungen die Koma, die Schweifachse und Kandidaten entlang der Helligkeitslinie. Die Oberfläche in series_ui.py verwendet dieselben sechs Ansichten für geladene Serien und die festen SWAN-Beispiele. Der Import verarbeitet die Aufnahmen in einem Hintergrundthread. Resultate und Bildstreifen liegen im temporären Verzeichnis der App. Die CSV sichert Einzelmessungen und die beiden Geschwindigkeitsfits. Die Winkelrate ist in Bogensekunden pro Minute angegeben, wenn keine Distanz vorliegt. Eine Zeitvorgabe überschreibt vorhandene Zeitstempel in der Reihenfolge des Imports. Hinweise zu Auswahlgrenzen und Netzwerkabfragen stehen in series_help.html.
+
+### ASTAP-Koordination
+
+Der von VdS Summenbild übernommene Starter astap_windows.py serialisiert Aufrufe über den gemeinsamen Mutex Global\Codex.ASTAP.Solver.v1. Erst nach Zuweisung zum Windows-Job mit höchstens zwei CPUs wird der Prozess fortgesetzt. Die Jobverwaltung benötigt pywin32. Die Tests in guard13.py verwenden einen eigenen Test-Mutex und Ersatzprozesse. Erfolgreiche WCS-Header werden anhand des Datei-Hashes im lokalen Anwendungsprofil gespeichert. Die Klassifikation unbestimmter Bildtypen wird pro Import abgefragt. Für Bilder mit Startkoordinaten gilt zuerst der 1°-Radius, danach nötigenfalls die blinde Suche.

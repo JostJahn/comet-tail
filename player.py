@@ -11,7 +11,7 @@ class Player:
     def __init__(self, parent, folder, tag):
         self.folder = Path(folder)
         self.w = w = tk.Toplevel(parent)
-        w.title('Comet Tail 0.8.0 · Zeitraffer · X09')
+        w.title('Comet Tail 0.9.0 · Zeitraffer · X09')
         w.configure(background='#081e38')
         w.columnconfigure(0, weight=1)
         w.rowconfigure(2, weight=1)

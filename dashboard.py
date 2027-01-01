@@ -5,13 +5,15 @@ import os,json,io,base64,time,threading,queue,tempfile,webbrowser
 from PIL import Image,ImageTk
 import numpy as np
 from comparison_ui import fmt,headers
-from astrometry import solver,prepare,preview
+from astrometry import solver,prepare,preview,image_class
 BG='#0b131e'
 PANEL='#142334'
 FG='#e2edf8'
 COLORS=['#52ebdc','#ffbf69','#82baff','#fa90c8','#aadd76','#e2a1ff','#fc8977','#a1edff','#e0e572','#9ca1ff','#ff94ac','#a0e3c2','#f1be94','#c6dcff','#faebff']
 
-class Desk:
+from series_ui import SeriesUI
+
+class Desk(SeriesUI):
     def __init__(self,root,base,tools,lab,examples,fields):
         self.root=root
         self.base=base
@@ -23,8 +25,14 @@ class Desk:
         self.big=None
         self.custom=False
         self.importing=False
+        self.cancel=threading.Event()
+        self.closing=False
+        root.protocol('WM_DELETE_WINDOW',self.close)
         self.temp=tempfile.TemporaryDirectory(prefix='CometTail-')
         self.loaded=[]
+        self.palette=COLORS
+        self.parameters={}
+        self.result=None
         self.data=self.json('comparison')
         self.meta=self.json('frames')
         self.motion=self.json('motion')
@@ -41,7 +49,11 @@ class Desk:
         self.own=self.button(self.top,'Eigene Bilder',self.imported)
         self.own.config(state='disabled')
         self.button(self.top,'＋ FITS / JPG laden',self.open)
-        self.button(self.top,'Messreihen und Modelle',self.toggle_tools)
+        self.button(self.top,'Struktursuche',self.settings)
+        self.own_result=self.button(self.top,'Ergebnis',self.display_result)
+        self.own_result.config(state='disabled')
+        self.button(self.top,'Modelle',self.toggle_tools)
+        self.button(self.top,'Stopp',self.cancel.set)
         self.bar=tk.Frame(self.shell,bg=PANEL)
         self.bar.pack(fill='x')
         self.levels=[]
@@ -114,10 +126,10 @@ class Desk:
         root.bind('<Control-o>',lambda e:self.open())
         root.bind('<F1>',lambda e:self.help())
         menu=tk.Menu(root);root.config(menu=menu)
-        for title,items in [('Datei',[('FITS / JPG laden …   Strg+O',self.open),('Gelöste FITS-Kopie speichern',self.save),('Messwerte exportieren',self.export),('Beenden',root.destroy)]),
+        for title,items in [('Datei',[('FITS / JPG laden …   Strg+O',self.open),('Gelöste FITS-Kopie speichern',self.save),('Messwerte exportieren',self.export),('Import abbrechen',self.cancel.set),('Beenden',self.close)]),
                             ('Ansicht',[('Übersicht',self.home),('Alle Strukturen',self.all),('Eine Struktur',self.single)]+[(s,lambda j=i:self.full(j)) for i,s in enumerate(self.names)]),
-                            ('Analyse',[('Geladene FITS-Serie auswerten',self.analyze),('Messreihen und Modelle',self.toggle_tools),('Weitere Beispiele',examples)]),
-                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.8.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
+                            ('Analyse',[('Knicke und Verdichtungen suchen',self.settings),('Ergebnis der eigenen Serie',self.display_result),('Geladene FITS-Serie auswerten',self.analyze),('Messreihen und Modelle',self.toggle_tools),('Weitere Beispiele',examples)]),
+                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.9.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
             sub=tk.Menu(menu,tearoff=0);menu.add_cascade(label=title,menu=sub)
             for s,fn in items:sub.add_command(label=s,command=fn)
         self.night('18')
@@ -158,7 +170,7 @@ class Desk:
         if self.tools.winfo_manager():return self.home()
         self.stop();self.back();self.shell.pack_forget();self.tools.pack(fill='both',expand=True)
     def help(self):
-        messagebox.showinfo('Comet Tail · Hilfe','Doppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Eigene Bilder erhalten keine Archivspuren. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
+        messagebox.showinfo('Comet Tail · Hilfe','Doppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Ab vier gelösten Bildern startet die Struktursuche automatisch. Struktursuche öffnet die Parameter für Bildzeiten, Projektion und Wind. Ergebnis holt die letzte Auswertung zurück. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
     def level(self,*args):
         for s,v in zip(self.levels,args):s.set(v)
         self.frame()
@@ -195,7 +207,8 @@ class Desk:
     def load(self,n=None):
         self.stop()
         if self.custom:return
-        self.variant=('clear' if self.clean.get() else 'swan')+self.tag
+        if self.tag=='Eigene':return self.own_rows(n)
+        self.variant=('clear'  if self.clean.get() else 'swan')+self.tag
         self.rows=self.json(self.variant)['frames']
         self.seek.config(to=len(self.rows));self.seek.set(n or self.seek.get());self.frame()
     def draw(self,c,img):
@@ -210,6 +223,11 @@ class Desk:
         if not hasattr(self,'images'):return
         x,y,w,h=self.draw(self.field,self.images[0]);self.draw(self.crop,self.images[1])
         if not self.custom:
+            if self.tag=='Eigene':
+                pts=self.result['info']['box']
+                sw,sh=self.images[0].size
+                self.field.create_line(*[z for u,v in pts+pts[:1] for z in (x+w*u/sw,y+h*v/sh)],fill=COLORS[0],width=2)
+                return
             meta=self.meta[self.tag];a,b,c,d=meta['box']
             self.field.create_rectangle(x+w*a/meta['width'],y+h*b/meta['height'],x+w*c/meta['width'],y+h*d/meta['height'],outline=COLORS[0],width=2)
     def frame(self):
@@ -228,15 +246,18 @@ class Desk:
                 self.tree.see(str(n))
             im=self.images[0];stamp=self.loaded[n-1][0].name[:35]
         else:
-            utc,_,blob=self.rows[n-1];stamp=utc[11:19]+' UTC'
-            im=Image.open(io.BytesIO(base64.b64decode(blob)))
+            stamp=self.rows[n-1][0][11:19]+' UTC'
+            if self.tag=='Eigene':
+                im=Image.open(self.directory/f'{self.variant}{n-1}.png')
+            else:im=Image.open(io.BytesIO(base64.b64decode(self.rows[n-1][2])))
             for k in self.tree.selection():
                 if k not in self.tracks:continue
                 for a,b,x,y,_ in self.motion[k]['actual' if self.only.get() else 'smooth']:
                     if a<=n<=b:marks.append((k,x,y));break
         self.counter.config(text=f'{stamp}   ·   {n}/{len(self.rows)}')
         a=np.asarray(im,dtype='f')
-        if self.flat.get() and not self.custom:
+        if self.flat.get() and not self.custom and self.tag=='Eigene':a=self.own_sky(a)
+        elif self.flat.get() and not self.custom:
             A,B,C,D,E=self.sky[self.variant];y,x=np.ogrid[:im.height,:im.width];x=x/im.width-.5;y=y/im.height-.5
             a=a-np.clip(A*x+B*y+C*x*x+D*y*y+E*x*y,-60,60)
         contrast,gamma,light=[s.get() for s in self.levels]
@@ -287,14 +308,16 @@ class Desk:
                 self.fields[0].delete(0,'end');self.fields[0].insert(0,str(round(scale,6)))
             else:self.info.insert('end','\nKeine astrometrischen Berechnungen möglich.')
         else:
-            if not self.tracks:self.info.insert('end','Keine messbare Spur am 28. September.')
+            unit=self.data[self.tag].get('units','km/s')
+            if not self.tracks and self.tag!='Eigene':self.info.insert('end','Keine messbare Spur am 28. September.')
             for k in keys:
                 if k not in self.tracks:continue
                 _,n,v,se,g,sg,d,r,rg=self.tracks[k]['row']
                 self.info.tag_configure(k,foreground=self.colors[k],font=('Segoe UI',12,'bold'))
                 self.info.insert('end',k+(' · Knick' if 'K' in k else ' · Verdichtung')+'\n',k)
-                self.info.insert('end',f'{n} Einzelbilder\n{fmt(v)} ± {fmt(se)} km/s\nGruppe {fmt(g)} ± {fmt(sg)}\nΔ {fmt(d)} · Axial {fmt(r)} km/s\n\n')
-            self.info.insert('end','Axial entlang der Sonnengegenrichtung. Die Suche folgte den Gruppenspuren. Keine unabhängige Bestätigung.\n\nWind bei der Erde '+str(self.wind[self.tag]['wind'])+' km/s')
+                self.info.insert('end',f'{n} Einzelbilder\n{fmt(v)} ± {fmt(se)} {unit}\nGruppe {fmt(g)} ± {fmt(sg)}\nΔ {fmt(d)} · Axial {fmt(r)} {unit}\n\n')
+            if self.tag=='Eigene':self.describe_result()
+            else:self.info.insert('end','Axial entlang der Sonnengegenrichtung. Die Suche folgte den Gruppenspuren. Keine unabhängige Bestätigung.\n\nWind bei der Erde '+str(self.wind[self.tag]['wind'])+' km/s')
             self.frame()
         self.info.config(state='disabled');self.plot()
     def plot(self):
@@ -308,13 +331,14 @@ class Desk:
         x0,x1,y0,y1=min(X),max(X),min(Y),max(Y)
         def xy(p):return 68+w*(p[0]-x0)/(x1-x0),30+h*(y1-p[1])/(y1-y0)
         def label(x,y,t):c.create_text(x,y,text=t,fill=FG)
-        label(104,12,'Kernabstand (1.000 km)')
+        angular=self.data[self.tag].get('units')=='″/min'
+        label(104,12,'Kernabstand (″)' if angular else 'Kernabstand (1.000 km)')
         label(68+w/2,h+65,'Minuten ab '+self.data[self.tag]['start']+' UTC')
         label(w-36,12,'● Einzelbilder   □ Gruppen')
         for j in range(6):
             f=j/5
             c.create_line(65,30+f*h,w+68,30+f*h,fill='#30485b')
-            label(32,30+f*h,fmt((y1-(y1-y0)*f)/1000))
+            label(32,30+f*h,fmt((y1-(y1-y0)*f)/(1 if angular else 1000)))
             label(68+f*w,h+45,fmt((x0+(x1-x0)*f)/60))
         for q in qs:
             for a in ['b','a']:
@@ -325,6 +349,7 @@ class Desk:
                     if a=='a':c.create_oval(u-3,v-3,u+3,v+3,fill=color,outline=BG)
                     else:c.create_rectangle(u-4,v-4,u+4,v+4,outline=color)
     def export(self):
+        if not self.custom and self.tag=='Eigene':return self.export_result()
         if not self.custom:os.startfile(self.folder/'Vergleich.csv')
         else:self.save()
 
@@ -349,28 +374,72 @@ class Desk:
         paths=filedialog.askopenfilenames(filetypes=[('FITS und JPG','*.fit *.fits *.fts *.jpg *.jpeg')])
         if not paths:return
         self.import_files(paths)
+    def close(self):
+        if self.importing:
+            self.closing=True
+            self.cancel.set()
+            self.status.config(text='Beende eigene Arbeiten …')
+            self.root.after(200,self.close)
+        else:self.root.destroy()
     def import_files(self,paths):
-        self.home();self.stop();self.importing=True
+        self.home();self.stop();self.importing=True;self.cancel.clear()
         events=queue.Queue();exe=solver()
         dest=Path(tempfile.mkdtemp(dir=self.temp.name));start=time.monotonic()
+        answer=queue.Queue()
         def work():
-            out=[]
+            out=[];types=[];fail=[];skipped=0
             for j,path in enumerate(map(Path,paths)):
-                events.put((j,path.name))
+                if self.cancel.is_set():break
+                events.put(('status',f'Bildtyp · {j+1}/{len(paths)} · {path.name}'))
+                try:kind=image_class(path)
+                except Exception as e:
+                    fail.append(path.name+' · '+str(e))
+                    continue
+                types.append((path,kind))
+            count=sum(k is None for p,k in types)
+            yes=False
+            if count and not self.cancel.is_set():
+                events.put(('ask',count))
+                while not self.cancel.is_set():
+                    try:yes=answer.get(timeout=.25);break
+                    except queue.Empty:pass
+            for j,(path,kind) in enumerate(types):
+                if self.cancel.is_set():break
+                if kind is False or (kind is None and not yes):
+                    skipped+=1;continue
+                def notify(s):
+                    eta=f' · ca. {(time.monotonic()-start)*(len(types)-j)/j:.0f} s verbleibend' if j else ''
+                    events.put(('status',f'{j+1}/{len(types)} · {path.name} · {s}'+eta))
+                notify('WCS')
                 try:
-                    sol,source,copy=prepare(path,exe,dest/f'{j:05}.fits')
+                    sol,source,copy=prepare(path,exe,dest/f'{j:05}.fits',True,self.cancel,notify)
                     out.append((path,sol,source,copy))
+                except InterruptedError:break
                 except Exception as e:out.append((path,None,str(e),None))
-            events.put((None,out))
+            events.put(('done',(out,skipped,fail)))
         def poll():
             while not events.empty():
-                j,v=events.get()
-                if j is None:
-                    self.importing=False;self.loaded=v;self.own.config(state='normal');self.imported()
-                    if not exe and any('ASTAP fehlt' in r[2] for r in v):self.check_astap()
+                kind,v=events.get()
+                if kind=='status':self.status.config(text=v)
+                if kind=='ask':
+                    answer.put(not self.cancel.is_set() and messagebox.askyesno('Comet Tail · LIGHT bestätigen',
+                        f'{v} Dateien ohne Bildtyp. Sind alle diese Bilder LIGHT-Aufnahmen? Bei Nein werden sie übersprungen. Darks, Flats und Bias werden nicht gelöst.'))
+                if kind=='done':
+                    self.importing=False
+                    if self.closing:return
+                    if self.cancel.is_set():
+                        self.status.config(text='Import abgebrochen. Gespeicherte WCS-Lösungen bleiben erhalten.');return
+                    out,skipped,fail=v
+                    if skipped or fail:
+                        messagebox.showinfo('Comet Tail · Import',f'{skipped} Bilder ohne LIGHT-Freigabe ausgelassen. {len(fail)} Lesefehler.'+'\n'+'\n'.join(fail[:5]))
+                    if not out:
+                        self.status.config(text='Keine passenden LIGHT-Aufnahmen.');return
+                    self.loaded=out;self.own.config(state='normal')
+                    self.result=None;self.parameters={};self.own_result.config(state='disabled')
+                    self.imported()
+                    if len(out)>=4 and all(r[1] for r in out):self.find({})
+                    if not exe and any('ASTAP fehlt' in r[2] for r in out):self.check_astap()
                     return
-                eta=f' · noch etwa {(time.monotonic()-start)*(len(paths)-j)/j:.0f} s' if j else ''
-                self.status.config(text=f'WCS / ASTAP · {j+1} von {len(paths)} · {v}'+eta)
             self.root.after(120,poll)
         threading.Thread(target=work,daemon=True).start();poll()
     def imported(self):
