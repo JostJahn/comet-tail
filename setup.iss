@@ -2,8 +2,8 @@
 AppId=JostJahn.CometTail
 AppName=Comet Tail
 AppPublisher=Jost Jahn
-AppVersion=0.7.0
-VersionInfoVersion=0.7.0.0
+AppVersion=0.8.0
+VersionInfoVersion=0.8.0.0
 DefaultDirName={localappdata}\Programs\CometTail
 PrivilegesRequired=lowest
 SetupLogging=yes

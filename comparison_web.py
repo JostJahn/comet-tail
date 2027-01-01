@@ -8,7 +8,7 @@ def comparison():
     table=table.replace('comet.swan.columns','comet.fit.columns').replace('dir*(a[sort]-b[sort])',"a[sort]==null?(b[sort]==null?0:1):b[sort]==null?-1:dir*(sort?a[sort]-b[sort]:a[0].localeCompare(b[0],'de',{numeric:true}))")
     table=table.replace("}else cell.textContent=i===0?row[i]+'.':row[i].toLocaleString('de-DE',{minimumFractionDigits:i>=3?2:0});","""}else {
       cell.textContent=i<2?row[i]:fmt(row[i]);
-      tr.onclick=()=>{pick.value=row[0];plot()};
+      tr.onclick=e=>{const k=row[0];choose(e.ctrlKey&&!selection.includes(k)?[...selection,k]:[k])};
       if(!i)cell.style.textAlign='left';
     }""")
     table=table.replace('visible:true,wrap:true','visible:innerWidth>=720||[0,1,2,4,6].includes(i),wrap:true').replace("'comet.fit.columns.v1'","(innerWidth<720?'comet.fit.small.v2':'comet.fit.large.v2')")
@@ -17,7 +17,9 @@ def comparison():
     return """<section id="fits"><h2>SWAN · Weg und Zeit</h2>
 <div id="nightTabs" role="tablist" aria-label="Beobachtungsnacht"></div>
 <h3 id="fitDate"></h3><div id="fitData">
-<label>Form auswählen <select id="trackPick"></select></label>
+<label>Form auswählen <select id="trackPick"></select></label> <button id="fitAll">Alle Strukturen</button> <button id="fitOne">Einzeln</button>
+<div id="trackChecks" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0"></div>
+<p>Mehrere Spuren anhaken oder mit Strg in der Tabelle wählen. Bei Mehrfachauswahl gilt die Farbe der jeweiligen Spur für beide Geraden. Die Auswahl gilt auch im Zeitraffer. Dort erscheinen Marken nur im zugehörigen Bildintervall.</p>
 <p id="fitText" aria-live="polite"></p>
 <svg id="distancePlot" style="width:100%;display:block;fill:white;font:13px Segoe UI,sans-serif" role="img" aria-label="Zeit nach rechts, Abstand nach oben"></svg>
 <p><strong style="color:#52ebdc">● Einzelbilder · durchgezogen</strong> &nbsp; <strong style="color:#ffd36a">□ Bildgruppen · gestrichelt</strong></p>

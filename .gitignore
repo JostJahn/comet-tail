@@ -60,3 +60,7 @@
 !examples/singles.json
 !table.js
 !style.css
+
+!dashboard.py
+!astrometry.py
+!version12.txt

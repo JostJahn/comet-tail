@@ -37,3 +37,11 @@ Die Auswertung benötigt lokale, nicht mitgelieferte FITS-Streifen und Bildaussc
 Die fünf SWAN-Tabs zeigen den Abstand im Verlauf der Zeit. Jede Zeile wählt eine Spur aus. Die CSV enthält alle 31 Spuren. Negative Steigungen bedeuten eine Bewegung zum Kern. SE bezeichnet den formalen Standardfehler der linearen Regression. Die beiden Schätzungen beruhen auf denselben Aufnahmen und sind statistisch abhängig.
 
 Zur Neuberechnung benötigt compare.py die Einzelpositionen in examples/singles.json, die Gruppen in examples/features.json, die mit fetch_examples.py geladenen Filme und work/geo8.txt aus geo8.py. Die Entfernungen und Phasenwinkel werden stündlich interpoliert. Die beiden axialen Spalten setzen Bewegung entlang der Sonnengegenrichtung voraus. Die frühere Gruppensteigung bleibt erhalten, ihr Achsenabschnitt wird aus den gerundeten Gruppenpunkten rekonstruiert. Durch die Auswahl nahe der Gruppenspur ist die Einzelbildgeschwindigkeit keine unabhängige Bestätigung.
+
+## Windows 0.8.0
+
+Die Standardansicht in dashboard.py verbindet sechs Teilfenster. Doppelklick und Escape wechseln die Größe. Strg und Umschalt markieren mehrere Zeilen. Alle und Einzel wechseln den Auswahlumfang. Auf der Webseite teilen sich Vergleich und Zeitraffer die Auswahl über fitselect und filmselect.
+
+astrometry.py prüft das WCS mit Astropy und führt ASTAP ausschließlich mit einer temporären Kopie aus. Für FITS mit Brennweite und Pixelgröße wird die Bildhöhe berechnet. Für andere Aufnahmen einschließlich JPEG sucht ASTAP automatisch. Für die WCS-Lösung werden ein passender Sternkatalog und ein hinreichend sternreiches Bild benötigt. Ein Bild ohne Lösung bleibt zur Ansicht verfügbar. Arbeitskopien für eine spätere Verwendung vor Programmende als FITS speichern. Die Formmessungen im Archiv werden nicht auf eigene Bilder übertragen.
+
+Zum Bauen Python 3.11, NumPy, Pillow, Astropy, PyInstaller und Inno Setup verwenden. Die Daten der fünf Nächte vorab mit fetch_examples.py laden. Die Tests test_model.py und test_science.py betreffen die numerischen Routinen.

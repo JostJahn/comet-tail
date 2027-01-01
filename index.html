@@ -11,9 +11,12 @@ a{color:#ffcb88}img{float:right;width:16%}pre{padding:1em;background:#102e50;ove
 small{letter-spacing:.1em}section{border-top:1px solid #416181;margin-top:2em}
 </style>
 <img src="comet.ico" alt="Komet mit zwei Schweifen">
-<small>BEOBACHTUNG · VERSION 0.7.0</small>
-<h1>Comet Tail</h1>
-<p>Wie schnell wandert ein Knoten vom Kern weg? Wie ändert sich die Richtung eines Jets? Das Windows-Programm passt Geraden an vorbereitete Messpunkte an. Die GUI verarbeitet Textreihen und unkomprimierte 2D-FITS. Die Beobachtungsbeispiele zeigen pro SWAN-Nacht das Gesamtbild mit türkisfarbenem Rahmen, den Ausschnitt der Einzelaufnahme und das Weg-Zeit-Diagramm der Serie. Klicke auf Gesamtbild oder Ausschnitt, um die Ansicht zu vergrößern. Escape schließt sie.</p>
+<small>BEOBACHTUNG · VERSION 0.8.0</small>
+<h1>Comet Tail</h1><h2>Bildübersicht und Astrometrie</h2>
+<p>Ein Doppelklick vergrößert jedes der sechs Teilfenster. Esc stellt die Übersicht wieder her. In der Tabelle wählt Strg einzelne Zeilen und Umschalt einen Bereich. „Alle“ zeigt alle Strukturen der Nacht. Die Marken erscheinen im jeweiligen Spurintervall. Die Farben verbinden die Messpunkte mit der Auswertung. Bei mehreren Spuren zeigt die gestrichelte Gerade die Gruppenmessungen.</p>
+<p>Datei → FITS / JPG laden prüft die WCS-Koordinaten. Für ungelöste Bilder benötigt die App <a href="https://www.hnsky.org/astap.htm">ASTAP und einen passenden Sternkatalog</a>. Ohne ASTAP sind bei fehlender WCS-Lösung keine astrometrischen Berechnungen möglich. Bestätige bei Bedarf die Nachfrage zum Öffnen der Installationsseite. Lade die Dateien nach der Installation erneut.</p>
+<p>ASTAP arbeitet auf einer temporären Kopie. Sichere ein gelöstes Bild über Datei → Gelöste FITS-Kopie speichern. Die Maus zeigt im Zeitraffer die Himmelskoordinaten. Für die Serienanalyse werden mindestens zwei passende FITS-Aufnahmen mit DATE-OBS, EXPTIME und einem Startzentrum benötigt. Eine Lösungsprüfung auf geometrische Konsistenz bestätigt nicht die Identität des Sternfelds. Die vorab vermessenen SWAN-Strukturen gelten nur für das Archiv.</p>
+<p>Wie schnell wandert ein Knoten vom Kern weg? Wie ändert sich die Richtung eines Jets? Das Windows-Programm passt Geraden an vorbereitete Messpunkte an. Die GUI lädt FITS und JPG. Die Serienanalyse verarbeitet unkomprimierte 2D-FITS mit Zeitangaben. Die Beobachtungsbeispiele zeigen pro SWAN-Nacht das Gesamtbild mit türkisfarbenem Rahmen, den Ausschnitt der Einzelaufnahme und das Weg-Zeit-Diagramm der Serie. Klicke auf Gesamtbild oder Ausschnitt, um die Ansicht zu vergrößern. Escape schließt sie.</p>
 <section>
 <h2>Eine Messreihe auswerten</h2>
 <p>Wähle ein klar wiedererkennbares Detail. Registriere alle Bilder auf das Helligkeitszentrum der Koma und richte sie gleich aus. Lege eine feste Achse in der Himmelsebene fest. Miss entlang dieser Achse mit Vorzeichen. Verwende für die Richtung den Positionswinkel von Norden über Osten. Löse den Sprung über 360° auf, etwa mit 358°, 361°, 364°. Gibt es mehrere plausible Umläufe zwischen zwei Bildern, teste jede Zuordnung getrennt.</p>

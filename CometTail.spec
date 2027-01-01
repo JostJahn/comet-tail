@@ -10,7 +10,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['matplotlib','pandas','IPython','pytest','scipy','notebook','dask','sklearn','PyQt5','PyQt6','PySide6','h5py','numba','pyarrow','xarray'],
     noarchive=False,
     optimize=0,
 )
@@ -26,6 +26,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
+    version='version12.txt',
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
