@@ -47,14 +47,16 @@ def smooth(a,r,axis=-1):
         a=((q[...,2*r+1:]-q[...,:-2*r-1])/(2*r+1)).astype('f')
     return np.moveaxis(a,-1,axis)
 
-def stretch(path):
+def stretch(path,measurement=False):
     a,_=read_image(path)
     a=a[::-1]
     sub=a[::5,::5].astype('f')
     med=np.nanmedian(sub);noise=max(.25,1.4826*np.nanmedian(abs(sub-med)))
     if not np.isfinite(med) or np.nanmax(sub)<=med:raise ValueError('Kein Bildkontrast in '+path.name)
     view=np.nan_to_num((a.astype('f')-med)/noise)
-    return Image.fromarray(np.uint8(np.clip(46+42*np.arcsinh(view/3),0,255)))
+    display=Image.fromarray(np.uint8(np.clip(46+42*np.arcsinh(view/3),0,255)))
+    # Keep linear, noise-normalized detector data independent of display gamma.
+    return (display,Image.fromarray(view)) if measurement else display
 
 def locate(im,guess=None):
     small=im.copy();small.thumbnail((1100,1100))
@@ -116,36 +118,62 @@ def strip(im,c,e,length):
     inside=(X>=1)&(Y>=1)&(X<im.width-2)&(Y<im.height-2)
     return a,clean,inside,valid
 
-def profile(a):
-    y=smooth(smooth(a,4,0),6)
+def native_band(image,c,e,length):
+    # Rotate the detector strip at native or finer sampling before filtering.
+    # Work in floating point. Coordinates refer to pixel centres.
+    n=int(np.ceil(length/855))
+    u,v=e*(length/855/n)
+    w,h=855*n,109*n
+    coeff=(u,-v,c[0]+v*h/2-u*n/2,v,u,c[1]-u*h/2-v*n/2)
+    a=np.asarray(image.transform((w,h),Image.Transform.AFFINE,coeff,Image.Resampling.BILINEAR),dtype='f')
+    def blocks(z):return z.reshape(109,n,855,n).mean((1,3))
+    # Mask compact positive residuals before spatial or temporal averaging.
+    residual=a-smooth(smooth(a,n),n,0)
+    sigma=max(.01,1.4826*np.median(abs(residual[::3,::3])))
+    bright=blocks((residual>5*sigma).astype('f'))>.075
+    valid=np.asarray(Image.fromarray(np.uint8(bright)*255).filter(ImageFilter.MaxFilter(5)))==0
+    # Local linear gain of the standard display at the background.
+    # Limit the influence of saturated stars on the independent control
+    # profile. Preserve linear response throughout the faint tail.
+    raw=14*blocks(np.minimum(a,8.0))
+    bg=smooth(smooth(raw*valid,5),5,0)/np.maximum(.001,smooth(smooth(valid,5),5,0))
+    clean=np.where(valid,raw,bg)
+    return np.stack([clean,raw]),valid
+
+
+def profile(a,fine=False):
+    y=smooth(smooth(a,3 if fine else 4,0),5 if fine else 6)
     k=y[26:83].argmax(0)+26
     idx=np.arange(len(k))
     p=y[k,idx];l=y[k-1,idx];r=y[k+1,idx]
     ridge=k+.5*(l-r)/np.minimum(-1e-6,l+r-2*p)
     amp=p-(y[:10].mean(0)+y[-10:].mean(0))/2
-    delta=lambda x:smooth(x-.5*(np.roll(x,35)+np.roll(x,-35)),5)
+    baseline=27 if fine else 35
+    wide=49 if fine else 65
+    delta=lambda x:smooth(x-.5*(np.roll(x,baseline)+np.roll(x,-baseline)),5)
     bend=delta(ridge)
-    broad=smooth(ridge-.5*(np.roll(ridge,65)+np.roll(ridge,-65)),5)
+    broad=smooth(ridge-.5*(np.roll(ridge,wide)+np.roll(ridge,-wide)),5)
     # Opposite lobes 35 px off a single bend disappear with a wider baseline.
     bend=np.where(bend*broad>.4*bend*bend,bend,0)
     return ridge,amp,bend,delta(amp)
 
-def peaks(prof,kind,valid):
+def peaks(prof,kind,valid,fine=False):
     ridge,amp,bend,ex=prof
     z=ex if kind=='V' else bend if kind=='K+' else -bend
     lim=3 if kind=='V' else 1.8
+    if fine:lim=.65 if kind=="V" else 1.45
     pos=np.arange(len(z))
-    good=(pos>64)&(pos<len(z)-65)&(abs(ridge-54)<24)&(amp>5)&(z>lim)&valid
+    good=(pos>64)&(pos<len(z)-65)&(abs(ridge-54)<24)&(amp>(2.6 if fine else 5))&(z>lim)&valid
     found=[]
     for j in np.flatnonzero(good&(z>np.roll(z,1))&(z>=np.roll(z,-1))):
         # A bend produces opposite-signed side lobes around one baseline away.
-        if kind!='V' and np.max(np.abs(bend[j-48:j+49]))>1.3*z[j]:continue
+        if kind!='V' and np.max(np.abs(bend[j-48:j+49]))>(1.7 if fine else 1.3)*z[j]:continue
         x=j+.5*(z[j-1]-z[j+1])/(z[j-1]+z[j+1]-2*z[j])
         found.append((float(x),float(ridge[j]-54)))
     return found
 
-def matched(pair,kind,valid):
-    a,b=[peaks(p,kind,valid) for p in pair]
+def matched(pair,kind,valid,fine=False):
+    a,b=[peaks(p,kind,valid,fine) for p in pair]
     return [p for p in a if any(abs(q[0]-p[0])<=10 and abs(p[1]-q[1])<=6 for q in b)]
 
 def fit(points):
@@ -155,7 +183,7 @@ def fit(points):
     se=np.sqrt(((x-v*t-c)**2).sum()/((t-t.mean())**2).sum()/(len(t)-2)) if len(t)>2 else None
     return float(v),None if se is None else float(se),[[float(i),float(c+v*i)] for i in [t.min(),t.max()]]
 
-def paths(samples,t):
+def paths(samples,t,factors=None):
     # Longest compatible sequences first. At most one missing group in a row.
     pool=[]
     for i,starts in enumerate(samples):
@@ -163,6 +191,8 @@ def paths(samples,t):
             for x,_ in starts:
                 for y,_ in samples[j]:
                     if abs(y-x)<14:continue
+                    # Exclude impossible links before they consume shorter tracks.
+                    if factors is not None and abs(y*factors[j]-x*factors[i])>240*(t[j]-t[i]):continue
                     pts=[]
                     for k in range(i,j+1):
                         z=x+(y-x)*(t[k]-t[i])/(t[j]-t[i])
@@ -248,7 +278,7 @@ def analyze(loaded,opt,folder,progress):
     gt=np.array([np.mean(t[g]) for g in groups])
     for j,(date,(p,sol,_,dest)) in enumerate(pairs):
         progress(j,n,p.name)
-        im=stretch(p)
+        im,detector=stretch(p,True)
         wcs,scale,*_=sol
         if not j:shape=im.size
         if im.size!=shape or abs(scale/first_scale-1)>.02:raise ValueError('Serien mit gleicher Bildgröße und Skala verwenden.')
@@ -261,6 +291,7 @@ def analyze(loaded,opt,folder,progress):
             offset=np.array([e[0],-e[1]])
             skyvec=wcs.pixel_scale_matrix@offset
             per=first_scale*length/855
+            fine=3<=length/855<=9 and p.suffix.lower() not in (".jpg",".jpeg")
         pix=np.linalg.solve(wcs.pixel_scale_matrix,skyvec)
         e=pix*[1,-1]/np.linalg.norm(pix)
         a,b,inside,mask=strip(im,center,e,length*first_scale/scale)
@@ -274,11 +305,14 @@ def analyze(loaded,opt,folder,progress):
             info=dict(box=box,angle=round(float(np.degrees(np.arctan2(e[1],e[0])))%360,2),utc=date.isoformat(timespec='seconds'))
         imgs=np.stack([b[182:291,65:920],a[182:291,65:920]])
         ok=inside[182:291,65:920].all(0)&(mask[212:261,65:920].mean(0)>.55)
+        if fine:
+            imgs,valid=native_band(detector,center,e,length*first_scale/scale)
+            ok=inside[182:291,65:920].all(0)&(valid[30:79].mean(0)>.55)
         frames.append([date.isoformat(),p.name,*center.tolist(),*e.tolist(),float(scale)])
-        individual.append([profile(z) for z in imgs]);masks.append(ok)
+        individual.append([profile(z,fine) for z in imgs]);masks.append(ok)
         chunk.append(imgs)
         if j==groups[len(grouped)][-1]:
-            grouped.append([profile(z) for z in np.median(chunk,axis=0)])
+            grouped.append([profile(z,fine) for z in np.median(chunk,axis=0)])
             chunk=[]
     progress(n,n,'Spuren vergleichen')
     units='″/min' if angular else 'km/s'
@@ -286,9 +320,9 @@ def analyze(loaded,opt,folder,progress):
     gf=[factor[g].mean() for g in groups]
     tracks=[];motion={};widths={};points=[];stationary=0
     for kind in ('K+','K-','V'):
-        singles=[matched(p,kind,v) for p,v in zip(individual,masks)]
-        peaks_by_group=[matched(p,kind,np.mean([masks[i] for i in g],0)>.5) for g,p in zip(groups,grouped)]
-        for pts in paths(peaks_by_group,gt):
+        singles=[matched(p,kind,v,fine) for p,v in zip(individual,masks)]
+        peaks_by_group=[matched(p,kind,np.mean([masks[i] for i in g],0)>.5,fine) for g,p in zip(groups,grouped)]
+        for pts in paths(peaks_by_group,gt,None if angular else gf):
             progress(n,n,kind)
             k=kind+str(len(tracks)+1)
             lo,hi=int(groups[pts[0][0]][0]),int(groups[pts[-1][0]][-1])
@@ -359,8 +393,9 @@ def export(result,path):
         for q in result['tracks']:
             write(q['row']+[result[k] for k in ('units','delta','alpha','wind','lag')])
         write([])
-        write(['Spur','Bild','UTC','Datei','Abstand Streifenpixel','Querposition','Abstand ″' if result['units']=='″/min' else 'Abstand km'])
-        for row in result['points']:write(row)
+        write(['Spur','Bild','UTC','Datei','Abstand Streifenpixel','Querposition','Abstand ″' if result['units']=='″/min' else 'Abstand km','Manuell'])
+        edited={q['row'][0]:q.get('edited',[]) for q in result['tracks']}
+        for row in result['points']:write(list(row)+['ja' if row[1] in edited[row[0]] else 'nein'])
         write([])
         write(['Spur','Gruppenmitte s','Gruppenabstand'])
         for q in result['tracks']:

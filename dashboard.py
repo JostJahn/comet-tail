@@ -13,7 +13,8 @@ COLORS=['#52ebdc','#ffbf69','#82baff','#fa90c8','#aadd76','#e2a1ff','#fc8977','#
 
 from series_ui import SeriesUI
 
-class Desk(SeriesUI):
+from point_editor import PointEditor
+class Desk(SeriesUI,PointEditor):
     def __init__(self,root,base,tools,lab,examples,fields):
         self.root=root
         self.base=base
@@ -127,11 +128,13 @@ class Desk(SeriesUI):
         root.bind('<F1>',lambda e:self.help())
         menu=tk.Menu(root);root.config(menu=menu)
         for title,items in [('Datei',[('FITS / JPG laden …   Strg+O',self.open),('Gelöste FITS-Kopie speichern',self.save),('Messwerte exportieren',self.export),('Import abbrechen',self.cancel.set),('Beenden',self.close)]),
+                            ('Bearbeiten',[('Messpunkt zurücksetzen   Strg+Z',self.undo_move),('Messpunkte verschieben …',self.help)]),
                             ('Ansicht',[('Übersicht',self.home),('Alle Strukturen',self.all),('Eine Struktur',self.single)]+[(s,lambda j=i:self.full(j)) for i,s in enumerate(self.names)]),
                             ('Analyse',[('Knicke und Verdichtungen suchen',self.settings),('Ergebnis der eigenen Serie',self.display_result),('Geladene FITS-Serie auswerten',self.analyze),('Messreihen und Modelle',self.toggle_tools),('Weitere Beispiele',examples)]),
-                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.9.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
+                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.10.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
             sub=tk.Menu(menu,tearoff=0);menu.add_cascade(label=title,menu=sub)
             for s,fn in items:sub.add_command(label=s,command=fn)
+        self.editor_init()
         self.night('18')
 
     def json(self,name):return json.loads((self.folder/(name+'.json')).read_bytes())
@@ -170,7 +173,7 @@ class Desk(SeriesUI):
         if self.tools.winfo_manager():return self.home()
         self.stop();self.back();self.shell.pack_forget();self.tools.pack(fill='both',expand=True)
     def help(self):
-        messagebox.showinfo('Comet Tail · Hilfe','Doppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Ab vier gelösten Bildern startet die Struktursuche automatisch. Struktursuche öffnet die Parameter für Bildzeiten, Projektion und Wind. Ergebnis holt die letzte Auswertung zurück. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
+        messagebox.showinfo('Comet Tail · Hilfe','Runde Punkte im Weg-Zeit-Diagramm senkrecht ziehen. Die Zeit und die quadratischen Gruppenpunkte bleiben fest. Strg+Z nimmt die letzte Korrektur der Nacht zurück. Änderungen gelten bis zum Schließen oder zur Neuanalyse. Als CSV sichern.\n\nDoppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Ab vier gelösten Bildern startet die Struktursuche automatisch. Struktursuche öffnet die Parameter für Bildzeiten, Projektion und Wind. Ergebnis holt die letzte Auswertung zurück. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
     def level(self,*args):
         for s,v in zip(self.levels,args):s.set(v)
         self.frame()
@@ -203,7 +206,7 @@ class Desk(SeriesUI):
         if self.tracks:self.tree.selection_set(next(iter(self.tracks)))
         self.load(self.meta[t]['n'])
         self.selection()
-        self.status.config(text='  SWAN · X09 · '+self.meta[t]['utc']+'   |   Strg / Umschalt für mehrere Spuren · Doppelklick für Vollbild · Esc zurück')
+        self.status.config(text='  SWAN · X09 · '+self.meta[t]['utc']+'   |   Punkt ziehen · Strg+Z zurück · Strg / Umschalt für mehrere Spuren · Doppelklick für Vollbild · Esc zurück')
     def load(self,n=None):
         self.stop()
         if self.custom:return
@@ -317,10 +320,12 @@ class Desk(SeriesUI):
                 self.info.insert('end',k+(' · Knick' if 'K' in k else ' · Verdichtung')+'\n',k)
                 self.info.insert('end',f'{n} Einzelbilder\n{fmt(v)} ± {fmt(se)} {unit}\nGruppe {fmt(g)} ± {fmt(sg)}\nΔ {fmt(d)} · Axial {fmt(r)} {unit}\n\n')
             if self.tag=='Eigene':self.describe_result()
+            elif self.tag=='18':self.info.insert('end','104 Original-FITS · 104 ASTAP-Lösungen. 18K+1 und 18V2 sind wiedererkennbar. 18K−3 ergibt auf 30 gemeinsamen Bildern 55,93 km/s. Seine Fortsetzung ist unsicher. 18K+4 und 18K+5 sind vorläufig. 16–18 sind neue Kandidaten. Axial setzt eine radiale Bewegung voraus. Sonnenwind bei der Erde 501 km/s.')
             else:self.info.insert('end','Axial entlang der Sonnengegenrichtung. Die Suche folgte den Gruppenspuren. Keine unabhängige Bestätigung.\n\nWind bei der Erde '+str(self.wind[self.tag]['wind'])+' km/s')
             self.frame()
         self.info.config(state='disabled');self.plot()
     def plot(self):
+        self.targets=[]
         c=self.graph;c.delete('all')
         qs=[] if self.custom else [self.tracks[k] for k in self.tree.selection() if k in self.tracks]
         if not qs:
@@ -334,7 +339,7 @@ class Desk(SeriesUI):
         angular=self.data[self.tag].get('units')=='″/min'
         label(104,12,'Kernabstand (″)' if angular else 'Kernabstand (1.000 km)')
         label(68+w/2,h+65,'Minuten ab '+self.data[self.tag]['start']+' UTC')
-        label(w-36,12,'● Einzelbilder   □ Gruppen')
+        label(w-36,12,'● ziehen   □ Gruppen')
         for j in range(6):
             f=j/5
             c.create_line(65,30+f*h,w+68,30+f*h,fill='#30485b')
@@ -344,13 +349,19 @@ class Desk(SeriesUI):
             for a in ['b','a']:
                 color='#ffc266' if len(qs)==1 and a=='b' else self.colors[q['row'][0]]
                 if q['l'+a]:c.create_line(*[v for p in q['l'+a] for v in xy(p)],fill=color,width=2,dash=(7,5) if a=='b' else ())
-                for p in q[a]:
+                for j,p in enumerate(q[a]):
                     u,v=xy(p)
-                    if a=='a':c.create_oval(u-3,v-3,u+3,v+3,fill=color,outline=BG)
+                    if a=='a':
+                        k=q['row'][0]
+                        actual=self.motion[k]['actual']
+                        if j<len(actual) and len(q[a])>=3:
+                            self.targets.append((u,v,q,j,(y1-y0)/h))
+                        edited=j<len(actual) and actual[j][0] in q.get('edited',[])
+                        c.create_oval(u-4,v-4,u+4,v+4,fill=color,outline='white' if edited else BG,width=2 if edited else 1)
                     else:c.create_rectangle(u-4,v-4,u+4,v+4,outline=color)
     def export(self):
         if not self.custom and self.tag=='Eigene':return self.export_result()
-        if not self.custom:os.startfile(self.folder/'Vergleich.csv')
+        if not self.custom:return self.export_example()
         else:self.save()
 
 
