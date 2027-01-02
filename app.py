@@ -9,7 +9,7 @@ if len(sys.argv)==5:
 mutex=ctypes.windll.kernel32.CreateMutexW(None,False,'Local\CometTailGui')
 if ctypes.windll.kernel32.GetLastError()==183: sys.exit()
 root=tk.Tk()
-root.title('Comet Tail 0.11.0 · Schweifanalyse')
+root.title('Comet Tail 0.12.0 · Schweifanalyse')
 base=Path(__file__).parent
 root.iconbitmap(str(base/'comet.ico'))
 root.geometry(f'{max(960,root.winfo_screenwidth()-60)}x{max(620,root.winfo_screenheight()-100)}')
@@ -17,6 +17,10 @@ root.state('zoomed')
 tools=ttk.Frame(root)
 style=ttk.Style(root)
 style.theme_use('clam')
+style.configure('.',background='#142334',foreground='#e2edf8',fieldbackground='#0b131e')
+style.configure('TButton',background='#24394e')
+style.map('TButton',background=[('active','#356381')])
+style.map('TCombobox',fieldbackground=[('readonly','#24394e')],foreground=[('readonly','white')])
 style.configure('Treeview',background='#111c29',fieldbackground='#111c29',foreground='white',rowheight=24)
 style.configure('Treeview.Heading',background='#22394e',foreground='white')
 style.map('Treeview',background=[('selected','#345578')])
@@ -33,7 +37,7 @@ for i,label in enumerate(['Skala [″/Pixel]','Abstand Beobachter–Komet [AE]',
     fields.append(e)
 fields[-1].insert(0,'400')
 ttk.Label(p,text='Sekunden ab Start  ;  Position entlang Achse [Pixel]  ;  fortlaufender Winkel [°]').grid(row=4,columnspan=3,pady=8)
-data=tk.Text(p,width=65,height=10)
+data=tk.Text(p,width=65,height=10,bg='#0b131e',fg='white',insertbackground='white')
 data.grid(row=5,columnspan=3,sticky='nsew')
 result=tk.StringVar()
 def run():
@@ -57,8 +61,7 @@ from science import analyze,model
 def laboratory(loaded=None):
     if loaded is None and desk.loaded and all(r[1] for r in desk.loaded):
         loaded=[r[3] for r in desk.loaded]
-    w=tk.Toplevel(root)
-    w.title('Comet Tail 0.11.0 · FITS und Modelle')
+    w=desk.page('FITS und Modelle')
     box=ttk.Frame(w,padding=14)
     box.pack(fill='both',expand=True)
     box.columnconfigure(0,weight=1)
@@ -71,6 +74,14 @@ def laboratory(loaded=None):
         return e
     label('FITS-Serie · Startzentrum x y in Pixeln ab 0 · optional Prüfperiode in Stunden und Toleranz in Sekunden')
     center=entry('')
+    if loaded:
+        try:
+            from astrometry import read_image
+            from series import locate,stretch
+            im=stretch(loaded[0])
+            c=locate(im)[0];center.insert(0,f'{round(c[0])} {round(im.height-c[1])}')
+            label(str(len(loaded))+' gelöste Aufnahmen · '+loaded[0].name)
+        except Exception:pass
     label('Knotensuche optional · Bildwinkel in Grad, Endabstand in Pixeln, km/Pixel · z. B. 337.5 1800 353')
     knot=entry('')
     masters=['','']
@@ -149,8 +160,7 @@ def laboratory(loaded=None):
 ttk.Button(p,text='FITS-Serie · Periodenprüfung · Wind und Spiraljet',command=laboratory).grid(row=8,columnspan=3,sticky='ew')
 def view_report(title):
     from tkinter.scrolledtext import ScrolledText
-    w=tk.Toplevel(root)
-    w.title('Comet Tail 0.11.0 · '+title)
+    w=desk.page(title)
     text=ScrolledText(w,width=90,height=33,wrap='word',font=('Segoe UI',11),padx=16,pady=10)
     text.pack(fill='both',expand=True)
     text.tag_configure('head',font=('Segoe UI',15,'bold'),foreground='#12526b')
@@ -225,7 +235,7 @@ def add_frame(text, folder, tag, frame):
         text.insert('end','\n')
     text.insert('end','Beide Ansichten verwenden dieselbe Helligkeitsskala. Nur für die Anzeige verkleinert. Keine Schärfung, keine Hintergrundsubtraktion und kein Stapelbild.\n\n')
     text.window_create('end',window=ttk.Button(text,text=f"Zeitraffer · {frame['total']} Einzelbilder ansehen",
-        command=lambda:(text.winfo_toplevel().destroy(),desk.night(tag))))
+        command=lambda:(desk.night(tag))))
     text.insert('end','\n\n')
     import json
     report=json.loads((folder/'tracks.json').read_text(encoding='utf8'))[tag]
@@ -251,8 +261,9 @@ def examples():
             text.image_create('end',image=photo)
         text.insert('end','\n\n')
     text.configure(state='disabled')
-ttk.Button(p,text='Beobachtungsbeispiele · Winkel und Knoten verstehen',command=examples).grid(row=9,columnspan=3,sticky='ew')
+ttk.Button(p,text='Beobachtungsbeispiele · Winkel und Knoten verstehen',command=lambda:desk.night('18')).grid(row=9,columnspan=3,sticky='ew')
 from dashboard import Desk
 ttk.Button(p,text='Zurück zur Übersicht',command=lambda:desk.home()).grid(row=10,columnspan=3,sticky='ew')
 desk=Desk(root,base,tools,laboratory,examples,fields)
+desk.modeltext=data
 root.mainloop()

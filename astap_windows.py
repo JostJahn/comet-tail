@@ -3,6 +3,8 @@ import subprocess
 import time
 import uuid
 
+from astap_queue import solver_turn
+
 MUTEX = r'Global\Codex.ASTAP.Solver.v1'
 
 
@@ -42,6 +44,17 @@ def existing_astap():
 
 
 def run_astap(args, cwd, timeout, cancel=None, notify=None):
+    def check_cancel():
+        if cancel is not None and cancel.is_set():
+            raise InterruptedError("ASTAP wait cancelled")
+
+    if notify:
+        notify('Warte in der ASTAP-Warteschlange')
+    with solver_turn("comet-tail", check_cancel):
+        return _run_astap(args, cwd, timeout, cancel, notify)
+
+
+def _run_astap(args, cwd, timeout, cancel=None, notify=None):
     import win32api
     import win32event
     import win32job

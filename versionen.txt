@@ -1,3 +1,4 @@
+2027-01-02 05:27:47 | Version=0.12.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | WCS-Film, Stack, Nachmessung, Arbeitsbereiche und SWAN-Webdemo.
 2027-01-02 00:06:59 | Version=0.11.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Filmkorrektur, Projekte, WCS-Sternmodell, Gegenprobe, Beschleunigungsfits und fünf neu gemessene SWAN-Nächte.
 2027-01-01 22:08:38 | Version=0.10.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Messpunkte verschieben, Strg+Z, CSV, FITS-Sternfilter und acht SWAN-Spuren.
 2027-01-01 17:03:25 | Version=0.9.0 | Artefakt=CometTail.exe, CometTail-Setup.exe | Eigene Formspuren, ASTAP-Sperre, LIGHT-Prüfung.

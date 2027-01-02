@@ -1,13 +1,18 @@
-# Comet Tail 0.11.0
+# Comet Tail 0.12.0
 
 Experimentelle Windows-Anwendung für vorbereitete Messreihen von Koma und Schweif.
 Dokumentation, Literatur und Beispiel in index.html. Das Programm bestimmt eine projizierte lineare Bewegung und eine Winkelrate. Es ermittelt keine gesicherte Kernrotation. Der Windwert dient einem Wegvergleich.
+
+## Arbeitsbereiche und Filme
+Die Datumsreiter zeigen vorbereitete Beispiele. Eigene Bilder öffnet die aktuelle Dateiliste, Ergebnis ihre Messung. Serie schließen entfernt die eigene Serie aus der Sitzung. Die Originaldateien bleiben erhalten. Die Modelle verwenden die geladene Serie. Ein Beispiel lässt sich ohne erneuten Import entlang der aktuell gefitteten Geraden nachmessen.
+
+WCS zeitlich wählt den über mehrere Aufnahmen am Sternhimmel registrierten Filter. Durchgezogen bedeutet gemessen, gestrichelt bedeutet interpoliert oder extrapoliert. Die Spurauswahl steuert die Lupe. Waagerecht, Isolieren und Stack erlauben die bewegungskorrigierte Betrachtung. Die Anzahl ist über Bilder einstellbar. Neu messen prüft den Korridor erneut auf lokale Merkmale. Die aktualisierte Gerade kann als nächste Vorgabe dienen. Vor dem Build mit python fetch_examples.py die Filme bereitstellen.
 
 ## Messpunkte bearbeiten
 Wähle die Spur und aktiviere „Nur Messungen“. Ziehe eine Marke im Film oder einen runden Punkt im Diagramm. Umschalt+Klick setzt einen Punkt im Film, Rechtsklick entfernt ihn. Strg+Z nimmt die letzte Korrektur zurück. Strg+S speichert die aktive Serie mit den Korrekturen als .ctail-Projekt, Strg+L öffnet das Projekt. Originale bleiben separat.
 
 ## Beschleunigung
-Die App vergleicht Gerade, Parabel und zwei zusammenhängende lineare Abschnitte. Beschleunigung und Blockfehler beziehen sich auf die Bildebene. Eine einzelne Spur auswählen, um alle Kurven zu sehen. Bei den 13 Kandidaten aus fünf SWAN-Nächten erfüllt keine Spur die Kriterien für eine robuste konstante Beschleunigung. Die Tabelle examples/Beschleunigung.csv enthält die Einzelresultate. Weitere Details in series_help.html.
+Die App vergleicht Gerade, Parabel und zwei zusammenhängende lineare Abschnitte. Beschleunigung und Blockfehler beziehen sich auf die Bildebene. Eine einzelne Spur auswählen, um alle Kurven zu sehen. Bei den 12 auswärts laufenden Kandidaten aus fünf SWAN-Nächten erfüllt keine Spur die Kriterien für eine robuste konstante Beschleunigung. Die Tabelle examples/Beschleunigung.csv enthält die Einzelresultate. Weitere Details in series_help.html.
 
 ## Lokaler Build
 Python 3.11 mit Tk, PyInstaller und Inno Setup 6 verwenden.

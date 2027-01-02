@@ -10,9 +10,10 @@ from comparison_ui import fmt,headers
 class SeriesUI:
     def settings(self):
         if self.importing:return
+        if not self.custom and self.tag!='Eigene':return self.repeat()
         if len(self.loaded)<4:return messagebox.showinfo('Comet Tail','Mindestens vier Bilder laden. Für unabhängige Gruppen sind längere Serien sinnvoll.')
         self.stop()
-        w=tk.Toplevel(self.root);w.title('Comet Tail 0.9.0 · Eigene Schweifserie')
+        w=self.page('Eigene Schweifserie')
         box=ttk.Frame(w,padding=14);box.pack(fill='both',expand=True)
         ttk.Label(box,text='Knicke und Verdichtungen · Einstellungen',font=('Segoe UI',13,'bold')).grid(columnspan=2,sticky='w')
         inputs={}
@@ -20,7 +21,7 @@ class SeriesUI:
             i=box.grid_size()[1]
             ttk.Label(box,text=label).grid(row=i,column=0,sticky='w',pady=3)
             e=ttk.Entry(box,width=33);e.grid(row=i,column=1,sticky='ew')
-            e.insert(0,self.parameters.get(k,''));inputs[k]=e
+            e.insert(0,self.parameters.get(k,''));inputs[k]=e;e.hint=label
         def note(t):ttk.Label(box,text=t,wraplength=550,justify='left').grid(columnspan=2,sticky='w',pady=6)
         note('Leere Felder verwenden Bildzeiten und automatische Erkennung. Ohne Kometenentfernung werden Winkelgeschwindigkeiten in ″/min angezeigt.')
         entry('center','Koma x y · Vollbild ab links oben, Pixel')
@@ -40,9 +41,9 @@ class SeriesUI:
         def run():
             opt={k:e.get().strip() for k,e in inputs.items()}
             for k in ('delta','alpha','sun','wind','step','angle','center'):opt[k]=opt[k].replace(',','.')
-            opt['omni']=wind.get();self.parameters=opt;w.destroy();self.find(opt)
+            opt['count']=self.number();opt['omni']=wind.get();self.parameters=opt;self.home();self.find(opt)
         ttk.Button(box,text='Serie auswerten',command=run).grid(columnspan=2,sticky='ew',pady=6)
-        w.transient(self.root);w.grab_set()
+
     def find(self,opt):
         if self.importing:return
         self.stop();self.importing=True;self.cancel.clear()
@@ -83,6 +84,7 @@ class SeriesUI:
         self.custom=False;self.tag=tag
         for b in self.tabs.values():b.config(bg='#24394e')
         self.tracks={q['row'][0]:q for q in r['tracks']}
+        self.reset_film()
         self.colors={k:self.palette[j%len(self.palette)] for j,k in enumerate(self.tracks)}
         self.columns(headers,{k:q['row'] for k,q in self.tracks.items()})
         self.bars[5].winfo_children()[0].config(text='Spuren · '+r['units'])
@@ -116,7 +118,7 @@ class SeriesUI:
             except OSError as e:messagebox.showerror('Comet Tail',str(e))
     def own_rows(self,n=None):
         self.rows=self.result['frames']
-        self.variant=('clean' if self.clean.get() else 'raw')
+        self.variant=('wcs' if self.wcs.get() else 'clean' if self.clean.get() else 'raw')
         if n:self.seek.set(n)
         self.frame()
     def own_sky(self,a):

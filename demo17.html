@@ -1,0 +1,220 @@
+<style>
+body:has(#desk17){max-width:1800px;width:100%;margin:auto}body:has(#desk17) main{max-width:none;width:auto}#desk17{color:#e8f4ff;font:14px/1.5 Segoe UI,sans-serif;background:#061421;padding:8px;border:1px solid #335571;border-radius:12px}
+#desk17 *{box-sizing:border-box}#desk17 .row17{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:5px}
+#desk17 :is(button,input,select){font:inherit;background:#203d59;color:white;border:1px solid #41627a;padding:4px 7px;border-radius:5px;max-width:100%;margin:0;cursor:pointer}
+#desk17 button:hover,#desk17 .sel17{background:#215d71}#desk17 #go17{background:#5ce1cb;color:#042436;font-weight:bold}
+#desk17 input[type=range]{width:87px;accent-color:#62e8d9}#desk17 #seek17{flex:1}
+#grid17{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:185px 185px 275px;gap:6px}
+#grid17 article{display:flex;flex-direction:column;min-width:0;overflow:auto;background:#112940;padding:7px;border-radius:5px}
+#grid17 article:first-child,#grid17 article:nth-child(3){grid-row:span 2}#grid17 article:last-child{grid-column:span 2}
+#grid17 article.big17{position:fixed;inset:0;z-index:9999;border-radius:0}
+#grid17 header{display:flex;justify-content:space-between;align-items:center;color:#75efdc;font-weight:600;gap:6px;padding:2px 6px}
+#grid17 canvas,#grid17 img{min-height:0;flex:1;width:100%;object-fit:contain;background:#061421;touch-action:none;display:block;margin:0}
+#grid17 canvas{cursor:crosshair}#grid17 pre{white-space:pre-wrap;font:inherit;overflow:auto;padding:6px;background:none;color:inherit}
+#grid17 table{font:inherit;min-width:420px;width:100%}#grid17 :is(th,td){padding:4px 7px;cursor:pointer;text-align:right}#grid17 tr:hover{background:#234565}#grid17 #f17{object-fit:contain}
+@media(max-width:950px){#grid17{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none}#grid17 article{height:230px}#grid17 article:first-child,#grid17 article:nth-child(5),#grid17 article:nth-child(6){grid-column:span 2;height:310px}#grid17 article:nth-child(3){grid-row:auto}#grid17 article:nth-child(3){grid-column:span 2}#grid17 article:nth-child(4){grid-column:span 2}}
+</style>
+<h1 style="font-size:clamp(20px,3vw,34px);margin:0 0 10px">SWAN · 18. September 2025 · X09</h1>
+<div id="desk17">
+<div class="row17"><b>Comet Tail · Webdemo</b><button id="undo17" title="Letzte Änderung zurücknehmen">↶ Zurück</button><button id="csv17" title="Messpunkte als CSV sichern">CSV</button><button id="all17" title="Alle Geraden im Diagramm vergleichen">Alle Kurven</button><select id="target17" title="Spur für Lupe und Nachmessung"></select>
+<label title="Zeitliche Bestätigung und Anzahl für den Stack">Bilder <input id="n17" type="number" min="1" max="31" value="5" style="width:60px"></label><button id="find17" title="Mit der aktuellen Geraden in den FITS-Profilen nach weiteren Treffern suchen">Neu messen</button></div>
+<div class="row17"><select id="mode17" title="Die Messdaten bleiben unabhängig von der Anzeige"><option value="swan">Original</option><option value="clear">Sterne räumlich</option><option value="wcs">WCS zeitlich</option></select>
+<label>Kontrast <input id="contrast17" type="range" min="50" max="300" value="155"></label><label>Gamma <input id="gamma17" type="range" min="30" max="250" value="115"></label><label>Helligkeit <input id="light17" type="range" min="-80" max="80" value="0"></label>
+<label title="Schweif nach rechts drehen"><input id="rot17" type="checkbox" checked> Waagerecht</label><label title="Schmaler Ausschnitt mit seitlich geschätztem Hintergrund"><input id="iso17" type="checkbox"> Isolieren</label>
+<label>Stack <select id="stack17" title="Bilder mit der Bewegung der gewählten Spur mitteln"><option value="">Aus</option><option value="mean">Mittelwert</option></select></label></div>
+<div id="grid17">
+<article><header>Zeitraffer <span id="time17"></span></header><canvas id="f17" width="960" height="472" title="Markierungen ziehen. Umschalt+Klick setzt einen Punkt. Rechtsklick entfernt ihn."></canvas>
+<div class="row17"><button id="go17">▶</button><button id="prev17" title="Ein Bild zurück">‹</button><button id="next17" title="Ein Bild weiter">›</button><select id="rate17" title="Bilder pro Sekunde"><option>1</option><option selected>3</option><option>5</option><option>10</option></select><input id="seek17" type="range" min="0" max="103" value="84" title="Aufnahme auswählen"><label><input id="zoom17" type="checkbox">4×</label><label><input id="mark17" type="checkbox" checked>Marken</label></div></article>
+<article><header>Gesamtbild · Referenz</header><img src="FIELD17" alt="Gesamtbild der Serie mit Ausschnitt"></article>
+<article><header>Auswertung</header><pre id="info17"></pre></article>
+<article><header>Originalausschnitt · Referenz</header><img src="CROP17" alt="Ausschnitt ohne Markierungen"></article>
+<article><header>Weg und Zeit <span>km · Minuten</span></header><canvas id="plot17" title="Punkt senkrecht ziehen. Die Aufnahmezeit bleibt fest."></canvas></article>
+<article><header>Strukturspuren · km/s</header><div style="overflow:auto"><table><thead><tr><th title="Spur für die Lupe wählen">Spur</th><th title="Einzelmessungen">N</th><th title="Geschwindigkeit in der Bildebene">v</th><th title="Standardfehler">SE</th><th title="Geschwindigkeit aus Gruppen">Gruppe</th><th title="Entlang der Sonnengegenrichtung">Axial</th></tr></thead><tbody id="list17"></tbody></table></div></article>
+</div><div class="row17" id="msg17" role="status">Die Bildserie wird geladen …</div></div>
+<p>Eine Zeile wählt die Spur für die Lupe. Pfeiltasten wechseln das Bild. Durchgezogene Linien stehen für Messungen, gestrichelte für Schätzungen zwischen oder außerhalb von Messungen. Doppelklick vergrößert ein Teilfenster, Esc führt zurück. Im Diagramm einen Messpunkt senkrecht ziehen und mit „Neu messen“ die geänderte Gerade als Suchvorgabe verwenden.</p>
+<p>Die Demo verwendet die 104 Aufnahmen dieser Nacht und vorbereitete Merkmale aus den FITS-Profilen. Jede Bildvariante wird bei Bedarf geladen. Änderungen bleiben im Browser bis zum Neuladen. Für eigene FITS, ASTAP und Projektdateien gibt es die <a href="downloads.html">Windows-App</a>.</p>
+<script>
+(()=>{
+const R=DATA17, M=MOTION17, $=s=>document.getElementById(s+'17'),F=$('f'),G=$('plot'),rows=R.tracks,colors=['#64f8e5','#ffd273','#96baff','#ff98be','#c9fa76','#dbadff','#ffa777','#aafaff'];
+let key='18V2',idx=84,images=[],running=false,job,token=0,all=false,undo=[],dots=[],marks=[],transform,scaleY,drag,ft;
+const current=()=>rows.find(q=>q.row[0]===key),num=()=>Math.min(31,Math.max(1,Math.round(+$('n').value||5))),say=s=>$('msg').textContent=s;
+const fmt=v=>v==null?'–':v.toLocaleString('de-DE',{maximumFractionDigits:2}),mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const axis=R.axes[0], [u,v,dx,dy]=axis,ratio=R.aspect;
+function point(i,x,y){return [i+1,i+1,u+dx*x-dy*y/ratio,v+dy*x+dx*y*ratio,x]}
+function cross(p){return ((p[3]-v)*dx-(p[2]-u)*dy)*ratio/((ratio*dx)**2+dy**2)}
+function predict(q,i){
+ let [a,b]=q.la;return (a[1]+(b[1]-a[1])*(R.seconds[i]-a[0])/(b[0]-a[0]))/R.factors[i]
+}
+function marker(q){
+ let pts=M[q.row[0]].actual,hit=pts.find(p=>p[0]===idx+1);if(hit)return [hit,false];
+ let a=pts.filter(p=>p[0]<=idx+1).at(-1),b=pts.find(p=>p[0]>idx+1);
+ if(!a||!b)return [point(idx,predict(q,idx),cross(a||b)),true];
+ let f=(R.seconds[idx]-R.seconds[a[0]-1])/(R.seconds[b[0]-1]-R.seconds[a[0]-1]);
+ return [point(idx,a[4]+f*(b[4]-a[4]),cross(a)+f*(cross(b)-cross(a))),true]
+}
+function halt(){running=false;clearTimeout(job);$('go').textContent='▶'}
+const cache=new Map();
+async function movie(){
+ halt();let mode=$('mode').value;images=[];let seq=++token;
+ say('Lade Bildserie …');
+ try{
+ let r=await fetch(mode+'18.json');if(!r.ok)throw Error(r.status);
+ let a=await r.json();if(seq!==token)return;
+ cache.clear();images=a.frames;say('← / → Einzelbild · Klicken und ziehen · Gestrichelt = geschätzt');await draw()
+ }catch(e){say('Bildserie nicht verfügbar. '+e)}
+}
+function decode(i){
+ if(!cache.has(i)){
+ const im=new Image();im.src='data:image/png;base64,'+images[i][2];cache.set(i,im.decode().then(()=>im));
+ if(cache.size>42)cache.delete(cache.keys().next().value)
+ }return cache.get(i)
+}
+async function draw(){
+ if(!images.length)return;let seq=++token;
+ let st=$('stack').value,iso=$('iso').checked,rot=iso||!!st||$('rot').checked;
+ let n=st?num():1,lo=Math.max(0,Math.min(104-n,idx-Math.floor(n/2)));
+ const ims=await Promise.all(Array.from({length:n},(_,j)=>decode(lo+j)));if(seq!==token)return;
+ const W=ims[0].width,H=ims[0].height,phi=rot?Math.atan2(dy*H,dx*W):0,c=Math.cos(phi),s=Math.sin(phi),w=rot?Math.round(Math.hypot(W,H)):W,h=rot?(iso?150:300):H;
+ const ox=rot?.055*w:u*W,oy=rot?h/2:v*H;
+ const pos=p=>[ox+(p[2]-u)*W*c+(p[3]-v)*H*s,oy-(p[2]-u)*W*s+(p[3]-v)*H*c];
+ const z=$('zoom').checked?4:1,[mx,my]=pos(marker(current())[0]);
+ const l=Math.max(0,Math.min(w-w/z,mx-w/z/2)),t=Math.max(0,Math.min(h-h/z,my-h/z/2));
+ F.width=w;F.height=h;let g=F.getContext('2d',{willReadFrequently:true});
+ const vel=!st?0:st==='mean'?mean(rows.map(q=>q.row[2])):rows.find(q=>q.row[0]===st).row[2];
+ ims.forEach((im,j)=>{
+ let shift=vel*(R.seconds[lo+j]-R.seconds[idx])/R.factors[lo+j];
+ g.save();g.globalAlpha=1/(j+1);g.scale(z,z);g.translate(ox-l,oy-t);g.rotate(-phi);g.drawImage(im,-(u+shift*dx)*W,-(v+shift*dy)*H);g.restore()
+ });
+ let buf=g.getImageData(0,0,w,h),a=buf.data,C=$('contrast').value/100,G=100/$('gamma').value,B=+$('light').value;
+ for(let x=0;x<w;x++){
+ let bg=0;if(iso){for(let j=0;j<12;j++)bg+=a[(x+j*w)*4]+a[(x+(h-1-j)*w)*4];bg=bg/24-40}
+ for(let y=0;y<h;y++){let j=4*(x+y*w);a[j]=a[j+1]=a[j+2]=255*Math.pow(Math.max(0,Math.min(1,((a[j]-bg-55)*C+55+B)/255)),G)}
+ }
+ g.putImageData(buf,0,0);marks=[];
+ transform=(x,y)=>[u+((x/z+l-ox)*c-(y/z+t-oy)*s)/W,v+((x/z+l-ox)*s+(y/z+t-oy)*c)/H];
+ if($('mark').checked)rows.forEach((q,j)=>{
+ let [p,est]=marker(q),[x,y]=pos(p),k=q.row[0];x=(x-l)*z;y=(y-t)*z;
+ const gap=R.widths[k]*z,ang=Math.atan2(dy*H,dx*W)-phi;
+ g.save();g.translate(x,y);g.rotate(ang);g.strokeStyle=g.fillStyle=colors[j];g.lineWidth=k===key?3:2;
+ if(est)g.setLineDash([6,5]);
+ for(let dir of [-1,1]){g.beginPath();g.moveTo(0,gap*dir);g.lineTo(0,(gap+32)*dir);g.stroke()}
+ g.font='bold 14px Segoe UI';g.textAlign='center';g.fillText((est?'≈':'')+k,0,-gap-39);g.restore();
+ if(!est)marks.push({k,p,x,y,ang,gap})
+ });
+ $('time').textContent=images[idx][0].slice(11,19)+' UTC · '+(idx+1)+'/104';$('seek').value=idx
+}
+function plot(){
+ let selected=all?rows:[current()],pts=selected.flatMap(q=>[...q.a,...q.b]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
+ const w=G.width=Math.max(270,G.clientWidth),h=G.height=Math.max(160,G.clientHeight),g=G.getContext('2d');
+ const X=x=>66+(w-85)*(x-a)/(b-a),Y=y=>12+(h-42)*(d-y)/(d-c);
+ scaleY=(d-c)/(h-42);dots=[];g.font='12px Segoe UI';g.fillStyle='white';
+ for(let j=0;j<=4;j++){let f=j/4,y=12+(h-42)*f;g.fillText(Math.round(d-(d-c)*f),3,y+5);g.fillText(fmt((a+f*(b-a))/60),54+(w-85)*f,h-7);g.strokeStyle='#28465e';g.beginPath();g.moveTo(65,y);g.lineTo(w-15,y);g.stroke()}
+ for(const q of selected){
+ let col=colors[rows.indexOf(q)];for(const k of ['b','a']){
+ g.strokeStyle=g.fillStyle=k==='b'&&!all?'#ffcd61':col;g.setLineDash(k==='b'?[6,5]:[]);g.lineWidth=2;g.beginPath();q['l'+k].forEach(([x,y])=>g.lineTo(X(x),Y(y)));g.stroke();g.setLineDash([]);
+ q[k].forEach(([x,y],j)=>{if(k==='b'){g.strokeRect(X(x)-3,Y(y)-3,6,6);return}g.beginPath();g.arc(X(x),Y(y),4,0,7);g.fill();dots.push({x:X(x),y:Y(y),k:q.row[0],j})})}
+ if(!all&&q.model)for(const k of ['curve','broken']){g.beginPath();g.strokeStyle=k==='curve'?'#dcefff':'#ff92bb';g.setLineDash([3,3]);q.model[k]?.forEach(([x,y])=>g.lineTo(X(x),Y(y)));g.stroke();g.setLineDash([])}
+ }
+}
+function refresh(){
+ $('target').value=key;let q=current();
+ $('info').textContent=key+' · '+q.row[1]+' Messungen\n'+fmt(q.row[2])+' ± '+fmt(q.row[3])+' km/s\nAxial '+fmt(q.row[7])+' km/s\n\n'+q.summary;
+ $('list').replaceChildren();for(const t of rows){let tr=$('list').insertRow();if(t===q)tr.className='sel17';tr.style.color=colors[rows.indexOf(t)];for(let j of [0,1,2,3,4,7])tr.insertCell().textContent=j?fmt(t.row[j]):t.row[j];tr.onclick=()=>choose(t.row[0])}
+ plot();draw()
+}
+function choose(k){key=k;all=false;refresh()}
+function best17(q){
+ const p=q.a,n=p.length;if(n<6){q.model=null;return 'Zu wenige Punkte für den Modellvergleich.'}
+ const start=p[0][0],span=p.at(-1)[0]-start;
+ const x=p.map(z=>(z[0]-start)/span),y=p.map(z=>z[1]);
+ function solve(x,y,kind,cut){
+  let X=x.map(v=>kind===0?[1,v]:[1,v,kind===1?v*v:Math.max(0,v-cut)]),m=X[0].length;
+  let A=X[0].map((_,i)=>Array.from({length:m+1},(_,j)=>X.reduce((s,z,l)=>s+z[i]*(j===m?y[l]:z[j]),0)));
+  for(let i=0;i<m;i++){
+   let pivot=A[i][i];A[i]=A[i].map(z=>z/pivot);
+   for(let j=0;j<m;j++)if(j!==i){let f=A[j][i];A[j]=A[j].map((z,l)=>z-f*A[i][l])}
+  }
+  let b=A.map(z=>z[m]),Y=X.map(z=>z.reduce((s,v,l)=>s+b[l]*v,0));
+  let rss=Y.reduce((s,v,j)=>s+(y[j]-v)**2,0);
+  return {b,Y,bic:n*Math.log(Math.max(1e-12,rss/n))+(kind===0?2:kind===1?3:4)*Math.log(n)}
+ }
+ let lin=solve(x,y,0),par=solve(x,y,1),seg={bic:Infinity},split;
+ for(let j=Math.max(3,Math.floor(n/4));j<Math.min(n-2,n-Math.floor(n/4));j++){
+  let a=solve(x,y,2,x[j]);if(a.bic<seg.bic){seg=a;split=p[j][0]}
+ }
+ let k=Math.min(8,Math.floor(n/3)),drops=[],a=0;
+ for(let j=0;j<k;j++){
+  let b=a+Math.floor(n/k)+(j<n%k?1:0),keep=(_,i)=>i<a||i>=b;
+  drops.push(solve(x.filter(keep),y.filter(keep),1).b[2]*2000/span**2);a=b
+ }
+ let av=mean(drops),err=Math.sqrt((k-1)*mean(drops.map(z=>(z-av)**2)));
+ let d1=lin.bic-par.bic,d2=lin.bic-seg.bic;
+ q.model={curve:p.map((z,i)=>[z[0],par.Y[i]]),broken:p.map((z,i)=>[z[0],seg.Y[i]])};
+ return 'a = '+fmt(par.b[2]*2000/span**2)+' ± '+fmt(err)+' m/s²\nΔBIC Parabel '+fmt(d1)+' · Abschnitte '+fmt(d2)+'\nWechsel bei '+fmt(split/60)+' min · '+fmt(seg.b[1]/span)+' → '+fmt((seg.b[1]+seg.b[2])/span)+' km/s'
+}
+
+function apply(pts,msg){
+ let q=current();if(pts.length<3)return say('Mindestens drei Messungen nötig.');
+ pts.sort((a,b)=>a[0]-b[0]);let p=pts.map(a=>[R.seconds[a[0]-1],a[4]*R.factors[a[0]-1]]);
+ let x=mean(p.map(a=>a[0])),y=mean(p.map(a=>a[1])),ss=p.reduce((s,a)=>s+(a[0]-x)**2,0),v=p.reduce((s,a)=>s+(a[0]-x)*(a[1]-y),0)/ss;
+ if(!(v>0))return say('Nichtpositive Bewegung verworfen.');
+ undo.push(structuredClone([key,q,M[key].actual]));M[key].actual=pts;q.a=p;q.la=[p[0],p.at(-1)].map(a=>[a[0],y+v*(a[0]-x)]);
+ q.row[7]*=v/q.row[2];q.row[1]=p.length;q.row[2]=v;q.row[3]=Math.sqrt(p.reduce((s,a)=>s+(a[1]-y-v*(a[0]-x))**2,0)/ss/(p.length-2));q.row[6]=v-q.row[4];q.summary=msg+'\n'+best17(q);say(msg);refresh()
+}
+$('find').onclick=()=>{
+ let n=num(),q=current(),kind=R.kinds[key],pts=M[key].actual;
+ function search(rev){
+ let hits=[];R.peaks.forEach((row,i)=>{
+ let x=predict(q,i);if(rev)x=(q.la[0][1]+q.la[1][1])/R.factors[i]-x;
+ let y=cross(pts.reduce((a,b)=>Math.abs(a[0]-1-i)<Math.abs(b[0]-1-i)?a:b));
+ let f=p=>Math.abs(p[0]-x)+.35*Math.abs(p[1]-y);
+ let p=row[kind]?.filter(p=>Math.abs(p[0]-x)<=10&&Math.abs(p[1]-y)<=9).sort((a,b)=>f(a)-f(b))[0];if(p)hits.push(point(i,...p))});
+ return hits.filter(a=>hits.filter(b=>Math.abs(a[0]-b[0])<n).length>=n)
+ }
+ let hits=search(false),rev=search(true).length/hits.length;
+ if(hits.length<3||rev>=1)return say('Nicht genügend Treffer oder zu starke Gegenspur. Spur unverändert.');
+ let sky=hits.map(p=>[p[4]+R.skyOffsets[p[0]-1][0],cross(p)+R.skyOffsets[p[0]-1][1]]);
+ let quant=(a,f)=>{a.sort((x,y)=>x-y);let i=(a.length-1)*f,j=Math.floor(i);return a[j]+(i-j)*(a[Math.ceil(i)]-a[j])};
+ let [x,y]=[0,1].map(j=>quant(sky.map(p=>p[j]),.5)),spread=quant(sky.map(p=>Math.hypot(p[0]-x,p[1]-y)),.8);
+ if(spread<3)return say('Nahezu ortsfest. Spur unverändert.');
+ apply(hits,'Neu gemessen · '+hits.length+' Treffer · Gegenquote '+fmt(100*rev)+' % · Himmelsstreuung '+fmt(spread)+' Raster. '+(rev>=.6||spread<5?'Sternreste prüfen.':'Ortskontrolle bestanden.'))
+};
+function xy(e,can){let b=can.getBoundingClientRect(),s=Math.min(b.width/can.width,b.height/can.height);return [(e.clientX-b.left-b.width/2)/s+can.width/2,(e.clientY-b.top-b.height/2)/s+can.height/2]}
+let sort=0,reverse=false;
+document.querySelectorAll('#grid17 th').forEach((el,j)=>{
+ el.onclick=()=>{reverse=sort===j?!reverse:false;sort=j;const i=[0,1,2,3,4,7][j];
+ const list=$('list');[...list.rows].sort((a,b)=>{
+ const v=r=>rows.find(q=>q.row[0]===r.cells[0].textContent).row[i];
+ return (reverse?-1:1)*(i?v(a)-v(b):v(a).localeCompare(v(b))) }).forEach(r=>list.append(r))};
+});
+G.onpointerdown=e=>{let [x,y]=xy(e,G);drag=dots.filter(p=>Math.hypot(p.x-x,p.y-y)<11).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(drag){halt();G.setPointerCapture(e.pointerId);key=drag.k;idx=M[key].actual[drag.j][0]-1;draw()}};
+G.onpointermove=e=>{if(drag){plot();let g=G.getContext('2d');g.fillStyle='white';g.fillRect(drag.x-4,xy(e,G)[1]-4,8,8)}};
+G.onpointerup=e=>{if(!drag)return;let a=structuredClone(M[key].actual),p=a[drag.j],dy0=drag.y-xy(e,G)[1];drag=null;if(Math.abs(dy0)<2)return refresh();let x=p[4]+dy0*scaleY/R.factors[idx];if(x>0){a[a.indexOf(p)]=point(idx,x,cross(p));apply(a,'Manuell korrigiert. Mit Neu messen erneut prüfen.')}};
+F.oncontextmenu=e=>e.preventDefault();
+F.onpointerdown=e=>{
+ if(!transform)return;halt();let [x,y]=xy(e,F),[a,b]=transform(x,y);
+ if(e.shiftKey){let X=((a-u)*dx*ratio**2+(b-v)*dy)/((ratio*dx)**2+dy**2);if(X>0)apply([...M[key].actual.filter(p=>p[0]!==idx+1),[idx+1,idx+1,a,b,X]],'Punkt gesetzt.');return}
+ let hit=marks.find(m=>{let l=x-m.x,h=y-m.y;return Math.abs(l*Math.cos(m.ang)+h*Math.sin(m.ang))<9&&Math.hypot(l,h)<m.gap+38});
+ if(!hit)return;key=hit.k;
+ if(e.button===2)return apply(M[key].actual.filter(p=>p[0]!==idx+1),'Punkt gelöscht.');
+ F.setPointerCapture(e.pointerId);ft={a,b,p:hit.p}
+};
+F.onpointerup=e=>{if(!ft)return;let [a,b]=transform(...xy(e,F)),p=ft.p,A=a-ft.a,B=b-ft.b;ft=null;if(Math.hypot(A,B)<.001)return refresh();let X=p[4]+(A*dx*ratio**2+B*dy)/((ratio*dx)**2+dy**2);if(X>0)apply(M[key].actual.map(z=>z===p?[idx+1,idx+1,p[2]+A,p[3]+B,X]:z),'Punkt verschoben.')};
+$('undo').onclick=()=>{if(!undo.length)return;let [k,q,p]=undo.pop();rows[rows.findIndex(t=>t.row[0]===k)]=q;M[k].actual=p;choose(k);say('Letzte Änderung zurückgenommen.')};
+$('csv').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeffSpur;Bild;Sekunden;km;km/s\n'+rows.flatMap(q=>q.a.map((p,j)=>[q.row[0],M[q.row[0]].actual[j][0],...p,q.row[2]].join(';').replaceAll('.',','))).join('\n')]));a.download='SWAN18.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+for(const q of rows)for(const id of ['target','stack'])$(id).add(new Option(q.row[0],q.row[0]));
+$('target').onchange=e=>choose(e.target.value);$('all').onclick=()=>{all=!all;plot()};
+$('mode').onchange=movie;
+for(let id of ['n','contrast','light','gamma','iso','stack','zoom','mark','rot'])$(id).oninput=draw;
+function step(d){halt();idx=(idx+d+104)%104;draw()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('seek').oninput=e=>{halt();idx=+e.target.value;draw()};
+$('go').onclick=()=>{if(running)return halt();running=true;$('go').textContent='Ⅱ';async function tick(){if(!running)return;idx=(idx+1)%104;await draw();if(running)job=setTimeout(tick,1000/+$('rate').value)}tick()};
+for(const p of $('grid').children){
+ let b=document.createElement('button');b.textContent='⛶';b.title='Vollbild · Esc zurück';p.querySelector('header').append(b);
+ b.onclick=()=>p.classList.toggle('big17');p.ondblclick=e=>{if(!e.target.closest('button,input,select'))b.click()}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.big17')?.classList.remove('big17');if(e.ctrlKey&&e.key==='z')$('undo').click();if(['ArrowRight','ArrowLeft'].includes(e.key)&&e.target.type!=='number'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}});
+new ResizeObserver(plot).observe(G);refresh();movie()
+})();
+</script>

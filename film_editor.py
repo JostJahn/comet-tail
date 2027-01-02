@@ -21,20 +21,23 @@ class FilmEditor:
         if self.custom or not hasattr(self,'rect'):return
         x,y,w,h,z,l,t=self.rect
         if not (x<=e.x<=x+w and y<=e.y<=y+h):return
-        return (e.x-x)/w/z+l,(e.y-y)/h/z+t
+        return self.zero+self.toSource@np.array([(e.x-x)/w/z+l,(e.y-y)/h/z+t])
 
     def near(self,e):
-        if not self.position(e):return
+        if self.position(e) is None:return
         x,y,w,h,z,l,t=self.rect
         choices=[]
         for k in self.tree.selection():
             if k not in self.tracks:continue
             for i,_,a,b,_ in self.motion[k]['actual']:
                 if i!=self.seek.get():continue
+                a,b=np.linalg.solve(self.toSource,np.array([a,b])-self.zero)
                 dx=abs(x+w*z*(a-l)-e.x)
                 dy=abs(y+h*z*(b-t)-e.y)
                 gap=h*z*self.widths[k]/472
-                choices.append((np.hypot(dx,min(dy,abs(dy-gap-8))),k))
+                nx,ny=self.normal
+                vx=e.x-x-w*z*(a-l);vy=e.y-y-h*z*(b-t)
+                choices.append((np.hypot(vx*ny-vy*nx,max(0,abs(vx*nx+vy*ny)-gap-32)),k))
         if choices and min(choices)[0]<24:return min(choices)[1]
 
     def film_start(self,e):
@@ -55,11 +58,11 @@ class FilmEditor:
         if i!=self.seek.get() or tag!=self.tag or abs(x-e.x)+abs(y-e.y)<3:return
         _,_,w,h,z,_,_=self.rect
         p=next(p for p in self.motion[k]['actual'] if p[0]==i)
-        self.edit(k,i,(p[2]+(e.x-x)/w/z,p[3]+(e.y-y)/h/z))
+        self.edit(k,i,np.array(p[2:4])+self.toSource@np.array([(e.x-x)/w/z,(e.y-y)/h/z]))
 
     def place(self,e,add):
         pos=self.position(e)
-        if pos:
+        if pos is not None:
             self.stop()
             keys=self.tree.selection()
             if len(keys)!=1:self.status.config(text='  Zum Setzen genau eine Spur auswählen.')
@@ -74,11 +77,11 @@ class FilmEditor:
     def edit(self,k,i,pos):
         r=self.data[self.tag];q=self.tracks[k];m=self.motion[k]
         pts=m['actual']
-        if not pos and len(pts)<=3:
+        if pos is None and len(pts)<=3:
             self.status.config(text='  Drei Messpunkte müssen erhalten bleiben.');return
         if not r.get('factors'):
             self.status.config(text='  Kein Maßstab für diese Messung.');return
-        if pos:
+        if pos is not None:
             u,v=pos
             x0,y0,dx,dy=r['axes'][i-1]
             ratio=r.get('aspect',960/472)**2
@@ -88,10 +91,12 @@ class FilmEditor:
         self.history.append((r,k,copy.deepcopy(q),copy.deepcopy(m)))
         self.history=self.history[-100:]
         pts[:]=[p for p in pts if p[0]!=i]
-        if pos:pts.append([i,i,u,v,x])
+        if pos is not None:pts.append([i,i,u,v,x])
         pts.sort()
         q['edited']=sorted(set(q.get('edited',[]))|{i})
         self.recalc(k)
+        if q['row'][2]<=0:
+            self.undo_move();self.status.config(text='  Nichtpositive Bewegung verworfen.');return
         self.refresh_edit(k,'Messung geändert · Strg+Z zurück · Strg+S Projekt speichern')
 
     def recalc(self,k):
@@ -128,7 +133,7 @@ class FilmEditor:
             with zipfile.ZipFile(name,'w') as archive:
                 archive.writestr('state.json',json.dumps(state,allow_nan=False),compress_type=zipfile.ZIP_DEFLATED)
                 if self.tag=='Eigene':
-                    for fn in self.members(len(r['frames'])):archive.write(self.directory/fn,fn)
+                    for fn in self.members(len(r['frames'])):archive.write(self.directory/fn,fn) if (self.directory/fn).exists() else None
             os.replace(name,path)
             self.status.config(text='  Projekt gesichert · '+path)
         except Exception as e:messagebox.showerror('Speichern',str(e))
@@ -137,7 +142,7 @@ class FilmEditor:
     def members(n):
         yield 'field.png'
         for i in range(n):
-            for variant in ('raw','clean'):yield f'{variant}{i}.png'
+            for variant in ('raw','clean','wcs'):yield f'{variant}{i}.png'
 
     def open_project(self):
         if self.importing:return
@@ -149,10 +154,19 @@ class FilmEditor:
                 if archive.getinfo('state.json').file_size>64000000:raise ValueError('Projekt zu groß')
                 s=json.loads(archive.read('state.json'))
                 tag=s['tag'];r=s['result']
+                r['tracks']=[q for q in r['tracks'] if q['row'][2]>0 and q['row'][4]>0]
+                ids={q['row'][0] for q in r['tracks']}
+                s['selection']=[k for k in s['selection'] if k in ids]
+                if 'points' in r:r['points']=[p for p in r['points'] if p[0] in ids]
+                if 'seconds' not in r and tag!='Eigene':
+                    for k in ('seconds','skyOffsets','peaks','kinds'):
+                        if k in self.data[tag]:r[k]=self.data[tag][k]
+
                 if s['version']!=1 or tag not in [*self.tabs,'Eigene']:raise ValueError('Unbekanntes Format')
                 if tag=='Eigene':
                     folder=Path(tempfile.mkdtemp(dir=self.temp.name))
                     for fn in self.members(len(r['frames'])):
+                        if fn.startswith('wcs') and fn not in archive.namelist():continue
                         if archive.getinfo(fn).file_size>8000000:raise ValueError('Bild zu groß')
                         (folder/fn).write_bytes(archive.read(fn))
                     self.result=r;self.directory=folder;self.display_result()

@@ -16,7 +16,8 @@ from series_ui import SeriesUI
 from point_editor import PointEditor
 from film_editor import FilmEditor
 from acceleration import assess,summary
-class Desk(SeriesUI,PointEditor,FilmEditor):
+from viewer import Viewer
+class Desk(SeriesUI,PointEditor,FilmEditor,Viewer):
     def __init__(self,root,base,tools,lab,examples,fields):
         self.root=root
         self.base=base
@@ -46,16 +47,16 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         self.shell.pack(fill='both',expand=True)
         self.top=tk.Frame(self.shell,bg=PANEL)
         self.top.pack(fill='x')
-        self.label(self.top,'  C/2025 R2 · SWAN   ',bold=True).pack(side='left')
+        self.label(self.top,'  SWAN · Beispiele  ',bold=True).pack(side='left')
         self.tabs={}
         for tag in self.data:self.tabs[tag]=self.button(self.top,tag+'.09.',lambda t=tag:self.night(t))
         self.own=self.button(self.top,'Eigene Bilder',self.imported)
         self.own.config(state='disabled')
         self.button(self.top,'＋ FITS / JPG laden',self.open)
-        self.button(self.top,'Struktursuche',self.settings)
+        self.button(self.top,'Zeit­raffer',self.home)
         self.own_result=self.button(self.top,'Ergebnis',self.display_result)
         self.own_result.config(state='disabled')
-        self.button(self.top,'Modelle',self.toggle_tools)
+        self.button(self.top,'FITS-Analyse',self.analyze)
         self.button(self.top,'Stopp',self.cancel.set)
         self.bar=tk.Frame(self.shell,bg=PANEL)
         self.bar.pack(fill='x')
@@ -70,7 +71,7 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         self.clean=self.check(self.bar,'Sterne reduzieren',True,self.load)
         self.flat=self.check(self.bar,'Vignette',False,self.frame)
         self.mark=self.check(self.bar,'Marken',True,self.frame)
-        self.only=self.check(self.bar,'Nur Messungen',False,self.frame)
+        self.only=self.check(self.bar,'Messpunkte betonen',False,self.frame)
         self.status=self.label(self.shell,'')
         self.status.pack(side='bottom',fill='x')
         self.grid=tk.Frame(self.shell,bg=BG)
@@ -132,11 +133,11 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         for title,items in [('Datei',[('Projekt öffnen …   Strg+L',self.open_project),('Projekt speichern …   Strg+S',self.save_project),('FITS / JPG laden …   Strg+O',self.open),('Gelöste FITS-Kopie speichern',self.save),('Messwerte exportieren',self.export),('Import abbrechen',self.cancel.set),('Beenden',self.close)]),
                             ('Bearbeiten',[('Film · Ziehen, Umschalt+Klick, Rechtsklick',self.help),('Messpunkt zurücksetzen   Strg+Z',self.undo_move),('Messpunkte verschieben …',self.help)]),
                             ('Ansicht',[('Übersicht',self.home),('Alle Strukturen',self.all),('Eine Struktur',self.single)]+[(s,lambda j=i:self.full(j)) for i,s in enumerate(self.names)]),
-                            ('Analyse',[('Knicke und Verdichtungen suchen',self.settings),('Ergebnis der eigenen Serie',self.display_result),('Geladene FITS-Serie auswerten',self.analyze),('Messreihen und Modelle',self.toggle_tools),('Weitere Beispiele',examples)]),
-                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.11.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
+                            ('Analyse',[('Knicke und Verdichtungen suchen',self.settings),('Ergebnis der eigenen Serie',self.display_result),('Geladene FITS-Serie auswerten',self.analyze),('Messreihen und Modelle',self.toggle_tools),('SWAN-Beispiele',lambda:self.night('18'))]),
+                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.12.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
             sub=tk.Menu(menu,tearoff=0);menu.add_cascade(label=title,menu=sub)
             for s,fn in items:sub.add_command(label=s,command=fn)
-        self.editor_init();self.film_init()
+        self.editor_init();self.film_init();self.controls17()
         self.night('18')
 
     def json(self,name):return json.loads((self.folder/(name+'.json')).read_bytes())
@@ -160,22 +161,23 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         self.root.attributes('-fullscreen',False)
         self.big=None
         self.grid.pack_forget()
-        for w in [self.top,self.bar,self.status]:w.pack(fill='x',side='bottom' if w==self.status else 'top')
+        for w in [self.top,self.bar,self.ribbon,self.status]:w.pack(fill='x',side='bottom' if w==self.status else 'top')
         self.grid.pack(fill='both',expand=True);self.arrange()
     def full(self,i):
         if self.big==i:self.back();return 'break'
         self.home();self.big=i
-        for w in [self.top,self.bar,self.status]:w.pack_forget()
+        for w in [self.top,self.bar,self.ribbon,self.status]:w.pack_forget()
         for p in self.panels:p.place_forget()
         self.panels[i].place(x=0,y=0,relwidth=1,relheight=1)
         self.root.attributes('-fullscreen',True);return 'break'
     def home(self):
         self.back();self.tools.pack_forget();self.shell.pack(fill='both',expand=True)
-    def toggle_tools(self):
-        if self.tools.winfo_manager():return self.home()
-        self.stop();self.back();self.shell.pack_forget();self.tools.pack(fill='both',expand=True)
+        if self.activepage:
+            self.activepage.destroy();self.activepage=None
+            self.bar.pack(fill='x');self.ribbon.pack(fill='x');self.grid.pack(fill='both',expand=True)
+    def toggle_tools(self):self.show_tools()
     def help(self):
-        messagebox.showinfo('Comet Tail · Hilfe','Im Film tatsächliche Marken ziehen, mit Umschalt+Klick setzen und mit Rechtsklick entfernen. Für neue Punkte eine Spur auswählen. Strg+S speichert die aktive Nacht, Strg+L lädt sie.\n\nBei einer ausgewählten Spur zeigt die helle Kurve die Parabel und Rosa den Abschnittsfit. Positive Beschleunigung bedeutet zunehmende Geschwindigkeit nach außen. ΔBIC über 6 spricht für das jeweilige Modell gegenüber einer Geraden. Unsicherheit aus Blockauslassungen.\n\nRunde Punkte im Weg-Zeit-Diagramm senkrecht ziehen. Die Zeit und die quadratischen Gruppenpunkte bleiben fest. Strg+Z nimmt die letzte Korrektur der Nacht zurück. Änderungen gelten bis zum Schließen oder zur Neuanalyse. Als CSV sichern.\n\nDoppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Ab vier gelösten Bildern startet die Struktursuche automatisch. Struktursuche öffnet die Parameter für Bildzeiten, Projektion und Wind. Ergebnis holt die letzte Auswertung zurück. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
+        messagebox.showinfo('Comet Tail · Hilfe','Pfeile links und rechts wechseln die Aufnahme. Durchgezogene Marken sind Messungen, gestrichelte sind interpoliert oder extrapoliert. Neu messen prüft den Verlauf erneut, auch jenseits der bisherigen Messungen. Bilder bestimmt Gruppengröße, Bestätigungszahl und Stacklänge.\n\nIm Film tatsächliche Marken ziehen, mit Umschalt+Klick setzen und mit Rechtsklick entfernen. Für neue Punkte eine Spur auswählen. Strg+S speichert die aktive Nacht, Strg+L lädt sie.\n\nBei einer ausgewählten Spur zeigt die helle Kurve die Parabel und Rosa den Abschnittsfit. Positive Beschleunigung bedeutet zunehmende Geschwindigkeit nach außen. ΔBIC über 6 spricht für das jeweilige Modell gegenüber einer Geraden. Unsicherheit aus Blockauslassungen.\n\nRunde Punkte im Weg-Zeit-Diagramm senkrecht ziehen. Die Zeit und die quadratischen Gruppenpunkte bleiben fest. Strg+Z nimmt die letzte Korrektur der Nacht zurück. Änderungen gelten bis zum Schließen oder zur Neuanalyse. Als CSV sichern.\n\nDoppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Ab vier gelösten Bildern startet die Struktursuche automatisch. Struktursuche öffnet die Parameter für Bildzeiten, Projektion und Wind. Ergebnis holt die letzte Auswertung zurück. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
     def level(self,*args):
         for s,v in zip(self.levels,args):s.set(v)
         self.frame()
@@ -201,6 +203,7 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         self.home();self.stop();self.custom=False;self.tag=t
         for k,b in self.tabs.items():b.configure(bg='#236385' if k==t else '#24394e')
         self.tracks={q['row'][0]:q for q in self.data[t]['tracks']}
+        self.reset_film()
         self.colors={k:COLORS[i%len(COLORS)] for i,k in enumerate(self.tracks)}
         self.columns(headers,{k:q['row'] for k,q in self.tracks.items()})
         self.images=[Image.open(self.folder/(s+t+'.png')).copy() for s in ('field','crop')]
@@ -213,7 +216,7 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         self.stop()
         if self.custom:return
         if self.tag=='Eigene':return self.own_rows(n)
-        self.variant=('clear'  if self.clean.get() else 'swan')+self.tag
+        self.variant=('wcs' if self.wcs.get() else 'clear' if self.clean.get() else 'swan')+self.tag
         self.rows=self.json(self.variant)['frames']
         self.seek.config(to=len(self.rows));self.seek.set(n or self.seek.get());self.frame()
     def draw(self,c,img):
@@ -252,17 +255,12 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
             im=self.images[0];stamp=self.loaded[n-1][0].name[:35]
         else:
             stamp=self.rows[n-1][0][11:19]+' UTC'
-            if self.tag=='Eigene':
-                im=Image.open(self.directory/f'{self.variant}{n-1}.png')
-            else:im=Image.open(io.BytesIO(base64.b64decode(self.rows[n-1][2])))
-            for k in self.tree.selection():
-                if k not in self.tracks:continue
-                for a,b,x,y,_ in self.motion[k]['actual' if self.only.get() else 'smooth']:
-                    if a<=n<=b:marks.append((k,x,y));break
+            im=self.movie(n)
+            marks=self.marks
         self.counter.config(text=f'{stamp}   ·   {n}/{len(self.rows)}')
         a=np.asarray(im,dtype='f')
         if self.flat.get() and not self.custom and self.tag=='Eigene':a=self.own_sky(a)
-        elif self.flat.get() and not self.custom:
+        elif self.flat.get() and not self.custom and self.variant in self.sky and not (self.horizontal.get() or self.isolate.get() or self.stack.get()!='Aus'):
             A,B,C,D,E=self.sky[self.variant];y,x=np.ogrid[:im.height,:im.width];x=x/im.width-.5;y=y/im.height-.5
             a=a-np.clip(A*x+B*y+C*x*x+D*y*y+E*x*y,-60,60)
         contrast,gamma,light=[s.get() for s in self.levels]
@@ -271,18 +269,20 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         z=4 if self.zoom.get() else 1
         left=top=0
         if z>1:
-            _,u,v=marks[0] if marks else ('',.5,.5)
+            _,u,v,_=next((m for m in marks if m[0]==self.currentkey()),('',.5,.5,False))
             left=max(0,min(.75,u-.125));top=max(0,min(.75,v-.125))
             im=im.crop((left*im.width,top*im.height,(left+.25)*im.width,(top+.25)*im.height))
         x,y,w,h=self.draw(self.film,im);self.rect=(x,y,w,h,z,left,top)
         if not self.mark.get():return
-        for k,u,v in marks:
+        for k,u,v,est in marks:
             sx=x+w*z*(u-left);sy=y+h*z*(v-top)
             if not (x<=sx<=x+w and y<=sy<=y+h):continue
-            gap=h*z*self.widths[k]/472
+            nx,ny=self.normal
+            gap=max(9,self.widths[k]*w*z/(960 if not self.horizontal.get() else 1070))
+            color=self.colors[k]
             for sign in (-1,1):
-                self.film.create_line(sx,sy+sign*gap,sx,sy+sign*(gap+16),fill=self.colors[k],width=2)
-            self.film.create_text(sx,sy-gap-24,text=('' if self.only.get() else '≈')+k,fill=self.colors[k])
+                self.film.create_line(sx+nx*sign*gap,sy+ny*sign*gap,sx+nx*sign*(gap+32),sy+ny*sign*(gap+32),fill=color,width=3 if not est and self.only.get() else 2,dash=(5,4) if est else ())
+            self.film.create_text(sx-nx*(gap+41),sy-ny*(gap+41),text=('≈' if est else '')+k,fill=color)
     def stop(self):
         if self.job:self.root.after_cancel(self.job)
         self.job=None;self.play.config(text='▶')
@@ -301,6 +301,7 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
         if not self.custom and self.tree.selection():self.tree.selection_set(self.tree.selection()[0])
     def selection(self,*args):
         keys=self.tree.selection()
+        if len(keys)==1:self.focusKey=keys[0]
         self.info.config(state='normal');self.info.delete('1.0','end')
         if self.custom:
             if not keys:return
@@ -450,10 +451,10 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
                         messagebox.showinfo('Comet Tail · Import',f'{skipped} Bilder ohne LIGHT-Freigabe ausgelassen. {len(fail)} Lesefehler.'+'\n'+'\n'.join(fail[:5]))
                     if not out:
                         self.status.config(text='Keine passenden LIGHT-Aufnahmen.');return
-                    self.loaded=out;self.own.config(state='normal')
+                    self.loaded=out;self.own.config(state='normal',text=f'Eigene · {len(out)} Bilder')
                     self.result=None;self.parameters={};self.own_result.config(state='disabled')
                     self.imported()
-                    if len(out)>=4 and all(r[1] for r in out):self.find({})
+                    if len(out)>=4 and all(r[1] for r in out):self.find({'count':self.number()})
                     if not exe and any('ASTAP fehlt' in r[2] for r in out):self.check_astap()
                     return
             self.root.after(120,poll)
@@ -482,6 +483,7 @@ class Desk(SeriesUI,PointEditor,FilmEditor):
                 with path.open('rb') as src,open(name,'xb') as dst:shutil.copyfileobj(src,dst)
             except OSError as e:messagebox.showerror('Comet Tail',str(e))
     def analyze(self):
+        if not self.custom and self.tag!='Eigene':return self.show_tools()
         if len(self.loaded)<2 or not all(r[1] for r in self.loaded):
             return messagebox.showwarning('Comet Tail','Mindestens zwei gelöste Aufnahmen mit DATE-OBS und EXPTIME laden.')
         self.lab([r[3] for r in self.loaded])

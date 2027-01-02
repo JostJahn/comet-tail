@@ -29,5 +29,25 @@ def fetch():
             f.write(data)
         print(name,'verified')
 
+    # Only the September 18 demo has a hosted WCS movie. Rebuild the other
+    # display variants locally from the calibrated, archived sky offsets.
+    from tracking import clean_frames
+    from PIL import Image
+    import io,base64,numpy as np
+    examples=root/'examples'
+    for tag,d in json.loads((examples/'comparison.json').read_bytes()).items():
+        target=examples/f'wcs{tag}.json'
+        if target.exists():continue
+        frames=json.loads((examples/f'swan{tag}.json').read_bytes())['frames']
+        images=[Image.open(io.BytesIO(base64.b64decode(x[2]))).convert('L') for x in frames]
+        w,h=images[0].size
+        _,_,dx,dy=d['axes'][0]
+        xy=np.array(d['skyOffsets'])@np.array([[dx*w,dy*h],[-dy*h,dx*w]])
+        blobs=[]
+        for i,im in enumerate(clean_frames(images,xy)):
+            b=io.BytesIO();im.save(b,'PNG',compress_level=2)
+            blobs.append([frames[i][0],None,base64.b64encode(b.getvalue()).decode()])
+        target.write_text(json.dumps(dict(frames=blobs),separators=(',',':')),encoding='utf8')
+
 if __name__=='__main__':
     fetch()

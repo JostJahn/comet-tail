@@ -190,7 +190,7 @@ def paths(samples,t,factors=None):
         for j in range(len(t)-1,i+2,-1):
             for x,_ in starts:
                 for y,_ in samples[j]:
-                    if abs(y-x)<14:continue
+                    if y-x<14:continue
                     # Exclude impossible links before they consume shorter tracks.
                     if factors is not None and abs(y*factors[j]-x*factors[i])>240*(t[j]-t[i]):continue
                     pts=[]
@@ -310,9 +310,9 @@ def analyze(loaded,opt,folder,progress):
             ok=inside[182:291,65:920].all(0)&(valid[30:79].mean(0)>.55)
         frames.append([date.isoformat(),p.name,*center.tolist(),*e.tolist(),float(scale)])
         chunk.append(imgs);masks.append(ok)
-    return measure(files,dates,frames,chunk,masks,per,shape,dist,alpha,wind,lag,info,folder,progress,fine,bool(opt.get('first')))
+    return measure(files,dates,frames,chunk,masks,per,shape,dist,alpha,wind,lag,info,folder,progress,fine,bool(opt.get('first')),int(opt.get('count',5)))
 
-def temporal(images,frames,files,shape,per,progress):
+def shifts(images,frames,files,shape,per,progress):
     # Map comet centres to the first tangent plane. All strips share a
     # celestial direction and angular pitch, so only translations remain.
     w=files[0][1][0]
@@ -324,6 +324,10 @@ def temporal(images,frames,files,shape,per,progress):
         px,py=w.all_world2pix(sky,0)[0]
         offsets.append(axes@np.array([px+.5-cx,shape[1]-py-.5-cy]))
     offsets=np.array(offsets)
+    return offsets
+
+def temporal(images,frames,files,shape,per,progress):
+    offsets=shifts(images,frames,files,shape,per,progress)
     # Use only compact positive spatial residuals. A temporal median of
     # unfiltered intensities would remove broad sections of a slow tail.
     fields=[]
@@ -344,10 +348,10 @@ def temporal(images,frames,files,shape,per,progress):
         left=np.maximum(0,model-np.maximum(0,pair[1]-pair[0]))
         yield np.stack((pair[0]-left,pair[1]))
 
-def measure(files,dates,frames,images,masks,per,shape,dist,alpha,wind,lag,info,folder,progress,fine,manual):
+def measure(files,dates,frames,images,masks,per,shape,dist,alpha,wind,lag,info,folder,progress,fine,manual,count=5):
     n=len(files);angular=dist is None
     t=np.array([(d-dates[0]).total_seconds() for d in dates])
-    groups=np.array_split(np.arange(n),max(4,round(n/5)))
+    groups=np.array_split(np.arange(n),max(4,math.ceil(n/min(n,max(1,count))))) if count!=5 else np.array_split(np.arange(n),max(4,round(n/5)))
     gt=np.array([np.mean(t[g]) for g in groups])
     individual=[];grouped=[];chunk=[]
     for j,imgs in enumerate(temporal(images,frames,files,shape,per,progress)):
@@ -385,7 +389,7 @@ def measure(files,dates,frames,images,masks,per,shape,dist,alpha,wind,lag,info,f
                 width.append(36+abs(y))
             if len(hits)<3:continue
             new,err,la=fit(a)
-            if abs(new)<2*err or new*v<=0:continue
+            if new<=0 or v<=0 or abs(new)<2*err or new*v<=0:continue
             # Compare positions in a common celestial frame. A stationary
             # field source can drift rapidly through a comet-centred strip.
             sky=[]
@@ -423,7 +427,13 @@ def measure(files,dates,frames,images,masks,per,shape,dist,alpha,wind,lag,info,f
         for q in tracks:
             for field in ('a','b','la','lb'):
                 for point in q[field]:point[1]/=60
-    result=dict(stationary=stationary,tracks=tracks,motion=motion,widths=widths,frames=frames,units=units,info=info,wind=wind,lag=lag,
+    import tracking
+    offsets=shifts(images,frames,files,shape,per,progress)
+    if (folder/'raw0.png').is_file():
+        source=[Image.open(folder/f'raw{j}.png').convert('L') for j in range(n)]
+        for j,im in enumerate(tracking.clean_frames(source,offsets,lambda j:progress(j,n,'WCS-Film'))):
+            im.save(folder/f'wcs{j}.png',compress_level=1)
+    result=dict(seconds=t.tolist(),skyOffsets=offsets.tolist(),peaks=[tracking.candidates(p,m,fine) for p,m in zip(individual,masks)],kinds={k:k.rstrip('0123456789') for k in motion},stationary=stationary,tracks=tracks,motion=motion,widths=widths,frames=frames,units=units,info=info,wind=wind,lag=lag,
         delta=float(dist[n//2]) if not angular else None,alpha=float(alpha[n//2]) if alpha is not None else None,
         start=dates[0].strftime('%H:%M:%S'),group=len(groups),points=points,manual=manual,axes=[[65/960,236/472,1/960,0]]*n,per=per,factors=(factor/(60 if angular else 1)).tolist())
     (folder/'result.json').write_text(json.dumps(result,ensure_ascii=False,allow_nan=False),encoding='utf8')
