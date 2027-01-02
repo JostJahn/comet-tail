@@ -48,6 +48,13 @@ function plot(){
      svg+=key==='a'?'<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="3.5" stroke="#081e38" fill="'+color+'">'+title+'</circle>':'<rect x="'+(X(x)-5)+'" y="'+(Y(y)-5)+'" width="10" height="10" stroke="'+color+'" stroke-width="2" fill="none">'+title+'</rect>';
    }
  }
+ if(selected.length===1 && q.model){
+    by('fitText').style.whiteSpace='pre-line';
+    by('fitText').textContent+='\n'+q.summary;
+    for(const [key,c] of [['curve','#cbefff'],['broken','#ff92bb']]){
+      if(q.model[key])svg+='<path d="M'+q.model[key].map(([x,y])=>X(x)+','+Y(y)).join(' L')+'" fill="none" stroke="'+c+'" stroke-dasharray="3 3" stroke-width="2"/>';
+    }
+ }
  chart.innerHTML=svg;
 }
 pick.onchange=()=>choose([pick.value]);

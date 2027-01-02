@@ -40,34 +40,10 @@ class PointEditor:
         if self.custom or self.tracks.get(q['row'][0]) is not q or abs(start-e.y)<2:return
         k=q['row'][0]
         record=self.data[self.tag]
-        self.history.append((record,k,copy.deepcopy(q),copy.deepcopy(self.motion[k])))
-        self.history=self.history[-100:]
-        old=q['a'][j][1]
-        point=self.motion[k]['actual'][j]
-        frame=point[0]
-        delta=max(-old,scale*(start-e.y))
-        # One strip pixel has a known metric distance for this exposure.
-        dp=delta*point[4]/old
-        if self.tag=='Eigene':dx,dy=dp/960,0
-        else:
-            a,b=self.json('tracks')[self.tag]['axis']
-            dx,dy=[(u-v)*dp/3348 for u,v in zip(b,a)]
-        if not (0<=point[2]+dx<=1 and 0<=point[3]+dy<=1 and old+delta>0):
-            self.history.pop()
-            self.status.config(text='  Außerhalb des Bildes. Änderung verworfen.')
-            return
-        for p in [point]+[p for p in self.motion[k]['smooth'] if p[0]==frame]:
-            p[2:]=[point[2]+dx,point[3]+dy,point[4]+dp] if p is point else point[2:]
-        q['a'][j][1]+=delta
-        q.setdefault('edited',[]).append(frame)
-        row=q['row']
-        v,se,q['la']=fit(q['a'])
-        if record.get('units')=='″/min':v*=60;se*=60
-        if row[7] is not None:
-            factor=q.setdefault('projection',row[7]/row[2])
-            row[7]=v*factor
-        row[2:4]=[v,se];row[6]=v-row[4]
-        self.refresh_edit(k,'Messpunkt verschoben · Strg+Z zurück · CSV zum Sichern')
+        p=self.motion[k]['actual'][j]
+        dx,dy=record['axes'][p[0]-1][2:]
+        step=scale*(start-e.y)/record['factors'][p[0]-1]
+        self.edit(k,p[0],(p[2]+step*dx,p[3]+step*dy))
 
     def undo_move(self,event=None):
         if self.custom:return
@@ -86,8 +62,10 @@ class PointEditor:
         self.values[k]=q['row']
         self.tree.item(k,values=[fmt(x) for x in q['row']])
         if self.tag=='Eigene':
-            for p,a,m in zip([p for p in self.result['points'] if p[0]==k],q['a'],self.motion[k]['actual']):
-                p[4],p[6]=m[4],a[1]
+            rows=[p for p in self.result['points'] if p[0]!=k]
+            for a,(i,_,x,y,d) in zip(q['a'],self.motion[k]['actual']):
+                rows.append([k,i,*self.result['frames'][i-1][:2],d,y*472-236,a[1]])
+            self.result['points']=rows
         self.selection()
         self.status.config(text='  '+msg)
 

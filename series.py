@@ -309,7 +309,49 @@ def analyze(loaded,opt,folder,progress):
             imgs,valid=native_band(detector,center,e,length*first_scale/scale)
             ok=inside[182:291,65:920].all(0)&(valid[30:79].mean(0)>.55)
         frames.append([date.isoformat(),p.name,*center.tolist(),*e.tolist(),float(scale)])
-        individual.append([profile(z,fine) for z in imgs]);masks.append(ok)
+        chunk.append(imgs);masks.append(ok)
+    return measure(files,dates,frames,chunk,masks,per,shape,dist,alpha,wind,lag,info,folder,progress,fine,bool(opt.get('first')))
+
+def temporal(images,frames,files,shape,per,progress):
+    # Map comet centres to the first tangent plane. All strips share a
+    # celestial direction and angular pitch, so only translations remain.
+    w=files[0][1][0]
+    _,_,cx,cy,ux,uy,sc=frames[0]
+    axes=np.array([[ux,uy],[-uy,ux]])*sc/per
+    offsets=[]
+    for f,(_,_,a,b,*_) in zip(files,frames):
+        sky=f[1][0].all_pix2world([[a-.5,shape[1]-b-.5]],0)
+        px,py=w.all_world2pix(sky,0)[0]
+        offsets.append(axes@np.array([px+.5-cx,shape[1]-py-.5-cy]))
+    offsets=np.array(offsets)
+    # Use only compact positive spatial residuals. A temporal median of
+    # unfiltered intensities would remove broad sections of a slow tail.
+    fields=[]
+    for pair in images:
+        a=pair[1]
+        fields.append(Image.fromarray(a-smooth(smooth(a,3),3,0)))
+    for i,(pair,offset) in enumerate(zip(images,offsets)):
+        progress(i,len(images),'WCS-Sternmodell')
+        candidates=np.where(np.linalg.norm(offsets-offset,axis=1)>4)[0]
+        if len(candidates)<4:yield pair;continue
+        samples=[]
+        for j in candidates[np.linspace(0,len(candidates)-1,min(11,len(candidates))).astype(int)]:
+            dx,dy=offset-offsets[j]
+            samples.append(np.asarray(fields[j].transform((855,109),Image.Transform.AFFINE,
+                (1,0,dx,0,1,dy),Image.Resampling.BILINEAR)))
+        model=np.maximum(0,np.median(samples,axis=0))
+        # Do not subtract a source twice where the spatial filter removed it.
+        left=np.maximum(0,model-np.maximum(0,pair[1]-pair[0]))
+        yield np.stack((pair[0]-left,pair[1]))
+
+def measure(files,dates,frames,images,masks,per,shape,dist,alpha,wind,lag,info,folder,progress,fine,manual):
+    n=len(files);angular=dist is None
+    t=np.array([(d-dates[0]).total_seconds() for d in dates])
+    groups=np.array_split(np.arange(n),max(4,round(n/5)))
+    gt=np.array([np.mean(t[g]) for g in groups])
+    individual=[];grouped=[];chunk=[]
+    for j,imgs in enumerate(temporal(images,frames,files,shape,per,progress)):
+        individual.append([profile(z,fine) for z in imgs])
         chunk.append(imgs)
         if j==groups[len(grouped)][-1]:
             grouped.append([profile(z,fine) for z in np.median(chunk,axis=0)])
@@ -363,7 +405,9 @@ def analyze(loaded,opt,folder,progress):
                 sin=np.sin(np.deg2rad(np.interp(seconds,t,alpha)))
                 return float(value/sin) if sin>.01 else None
             row=[k,len(a),new,err,v,se,new-v,axial(new,np.mean(np.array(a)[:,0])),axial(v,np.mean(base))]
-            tracks.append(dict(row=row,a=a,b=b,la=la,lb=lb))
+            reverse=sum(any(abs(u-(xs[0]+xs[-1]-np.interp(t[i],base,xs)))<10 for u,_ in singles[i])
+                        for i in range(lo,hi+1))
+            tracks.append(dict(row=row,a=a,b=b,la=la,lb=lb,reverse=reverse/len(hits),star=float(np.percentile(sep,80)/per)))
             def mark(i,x,y):return [i+1,i+1,(65+x)/960,(236+y)/472,x]
             actual=[mark(*h) for h in hits]
             sm=[]
@@ -381,7 +425,7 @@ def analyze(loaded,opt,folder,progress):
                 for point in q[field]:point[1]/=60
     result=dict(stationary=stationary,tracks=tracks,motion=motion,widths=widths,frames=frames,units=units,info=info,wind=wind,lag=lag,
         delta=float(dist[n//2]) if not angular else None,alpha=float(alpha[n//2]) if alpha is not None else None,
-        start=dates[0].strftime('%H:%M:%S'),group=len(groups),points=points,manual=bool(opt.get('first')))
+        start=dates[0].strftime('%H:%M:%S'),group=len(groups),points=points,manual=manual,axes=[[65/960,236/472,1/960,0]]*n,per=per,factors=(factor/(60 if angular else 1)).tolist())
     (folder/'result.json').write_text(json.dumps(result,ensure_ascii=False,allow_nan=False),encoding='utf8')
     return result
 
@@ -396,6 +440,12 @@ def export(result,path):
         write(['Spur','Bild','UTC','Datei','Abstand Streifenpixel','Querposition','Abstand ″' if result['units']=='″/min' else 'Abstand km','Manuell'])
         edited={q['row'][0]:q.get('edited',[]) for q in result['tracks']}
         for row in result['points']:write(list(row)+['ja' if row[1] in edited[row[0]] else 'nein'])
+        write([])
+        from acceleration import assess
+        write(['Spur','a in '+('″/min²' if result['units']=='″/min' else 'm/s²'),'Blockfehler','ΔBIC Parabel','ΔBIC Teilfit','Wechsel s','v vorher','v danach','Gegenquote','Streuung Raster','Qualität','Deutung'])
+        for q in result['tracks']:
+            d=assess(q,result['units']=='″/min')
+            write([q['row'][0]]+[d.get(k) for k in ('acc','err','dq','ds','split','v1','v2')]+[q.get('reverse'),q.get('star'),d['label'],d.get('reason')])
         write([])
         write(['Spur','Gruppenmitte s','Gruppenabstand'])
         for q in result['tracks']:

@@ -1,13 +1,13 @@
-# Comet Tail 0.10.0
+# Comet Tail 0.11.0
 
 Experimentelle Windows-Anwendung für vorbereitete Messreihen von Koma und Schweif.
 Dokumentation, Literatur und Beispiel in index.html. Das Programm bestimmt eine projizierte lineare Bewegung und eine Winkelrate. Es ermittelt keine gesicherte Kernrotation. Der Windwert dient einem Wegvergleich.
 
 ## Messpunkte bearbeiten
-Wähle die Spur in der Tabelle. Ziehe einen runden Punkt im Weg-Zeit-Diagramm senkrecht. Die Zeit und die Gruppenmessungen bleiben fest. Strg+Z macht eine Änderung in der aktuellen Nacht rückgängig. Die Korrekturen bleiben im Arbeitsspeicher. Sichere sie vor einer Neuanalyse oder dem Schließen über CSV. Die Spalte „Manuell“ kennzeichnet verschobene Messungen.
+Wähle die Spur und aktiviere „Nur Messungen“. Ziehe eine Marke im Film oder einen runden Punkt im Diagramm. Umschalt+Klick setzt einen Punkt im Film, Rechtsklick entfernt ihn. Strg+Z nimmt die letzte Korrektur zurück. Strg+S speichert die aktive Serie mit den Korrekturen als .ctail-Projekt, Strg+L öffnet das Projekt. Originale bleiben separat.
 
-## SWAN am 18. September 2025
-Alle 104 X09-LIGHTs wurden mit ASTAP im 1°-Suchradius gelöst. Die neue Messung verwendet das lineare FITS-Signal mit begrenzten Sternspitzen. Die betroffenen 8 Kandidaten sind keine gesicherten Materialbewegungen. Die fünf früheren Zuordnungen behalten ihre Namen. 18K−16, 18V17 und 18V18 sind zusätzliche Kandidaten. Das Vorzeichen der Knicke folgt der Bildorientierung der Beispiele.
+## Beschleunigung
+Die App vergleicht Gerade, Parabel und zwei zusammenhängende lineare Abschnitte. Beschleunigung und Blockfehler beziehen sich auf die Bildebene. Eine einzelne Spur auswählen, um alle Kurven zu sehen. Bei den 13 Kandidaten aus fünf SWAN-Nächten erfüllt keine Spur die Kriterien für eine robuste konstante Beschleunigung. Die Tabelle examples/Beschleunigung.csv enthält die Einzelresultate. Weitere Details in series_help.html.
 
 ## Lokaler Build
 Python 3.11 mit Tk, PyInstaller und Inno Setup 6 verwenden.

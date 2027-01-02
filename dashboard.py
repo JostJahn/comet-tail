@@ -14,7 +14,9 @@ COLORS=['#52ebdc','#ffbf69','#82baff','#fa90c8','#aadd76','#e2a1ff','#fc8977','#
 from series_ui import SeriesUI
 
 from point_editor import PointEditor
-class Desk(SeriesUI,PointEditor):
+from film_editor import FilmEditor
+from acceleration import assess,summary
+class Desk(SeriesUI,PointEditor,FilmEditor):
     def __init__(self,root,base,tools,lab,examples,fields):
         self.root=root
         self.base=base
@@ -127,14 +129,14 @@ class Desk(SeriesUI,PointEditor):
         root.bind('<Control-o>',lambda e:self.open())
         root.bind('<F1>',lambda e:self.help())
         menu=tk.Menu(root);root.config(menu=menu)
-        for title,items in [('Datei',[('FITS / JPG laden …   Strg+O',self.open),('Gelöste FITS-Kopie speichern',self.save),('Messwerte exportieren',self.export),('Import abbrechen',self.cancel.set),('Beenden',self.close)]),
-                            ('Bearbeiten',[('Messpunkt zurücksetzen   Strg+Z',self.undo_move),('Messpunkte verschieben …',self.help)]),
+        for title,items in [('Datei',[('Projekt öffnen …   Strg+L',self.open_project),('Projekt speichern …   Strg+S',self.save_project),('FITS / JPG laden …   Strg+O',self.open),('Gelöste FITS-Kopie speichern',self.save),('Messwerte exportieren',self.export),('Import abbrechen',self.cancel.set),('Beenden',self.close)]),
+                            ('Bearbeiten',[('Film · Ziehen, Umschalt+Klick, Rechtsklick',self.help),('Messpunkt zurücksetzen   Strg+Z',self.undo_move),('Messpunkte verschieben …',self.help)]),
                             ('Ansicht',[('Übersicht',self.home),('Alle Strukturen',self.all),('Eine Struktur',self.single)]+[(s,lambda j=i:self.full(j)) for i,s in enumerate(self.names)]),
                             ('Analyse',[('Knicke und Verdichtungen suchen',self.settings),('Ergebnis der eigenen Serie',self.display_result),('Geladene FITS-Serie auswerten',self.analyze),('Messreihen und Modelle',self.toggle_tools),('Weitere Beispiele',examples)]),
-                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.10.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
+                            ('Hilfe',[('Bedienung   F1',self.help),('Methodik',lambda:os.startfile(base/'index.html')),('ASTAP prüfen',self.check_astap),('Info',lambda:messagebox.showinfo('Comet Tail','Comet Tail 0.11.0 · Jost Jahn\nAmrum Software ist eine Projekt- und Sammelbezeichnung der Softwareangebote von Jost Jahn.'))])]:
             sub=tk.Menu(menu,tearoff=0);menu.add_cascade(label=title,menu=sub)
             for s,fn in items:sub.add_command(label=s,command=fn)
-        self.editor_init()
+        self.editor_init();self.film_init()
         self.night('18')
 
     def json(self,name):return json.loads((self.folder/(name+'.json')).read_bytes())
@@ -173,7 +175,7 @@ class Desk(SeriesUI,PointEditor):
         if self.tools.winfo_manager():return self.home()
         self.stop();self.back();self.shell.pack_forget();self.tools.pack(fill='both',expand=True)
     def help(self):
-        messagebox.showinfo('Comet Tail · Hilfe','Runde Punkte im Weg-Zeit-Diagramm senkrecht ziehen. Die Zeit und die quadratischen Gruppenpunkte bleiben fest. Strg+Z nimmt die letzte Korrektur der Nacht zurück. Änderungen gelten bis zum Schließen oder zur Neuanalyse. Als CSV sichern.\n\nDoppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Ab vier gelösten Bildern startet die Struktursuche automatisch. Struktursuche öffnet die Parameter für Bildzeiten, Projektion und Wind. Ergebnis holt die letzte Auswertung zurück. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
+        messagebox.showinfo('Comet Tail · Hilfe','Im Film tatsächliche Marken ziehen, mit Umschalt+Klick setzen und mit Rechtsklick entfernen. Für neue Punkte eine Spur auswählen. Strg+S speichert die aktive Nacht, Strg+L lädt sie.\n\nBei einer ausgewählten Spur zeigt die helle Kurve die Parabel und Rosa den Abschnittsfit. Positive Beschleunigung bedeutet zunehmende Geschwindigkeit nach außen. ΔBIC über 6 spricht für das jeweilige Modell gegenüber einer Geraden. Unsicherheit aus Blockauslassungen.\n\nRunde Punkte im Weg-Zeit-Diagramm senkrecht ziehen. Die Zeit und die quadratischen Gruppenpunkte bleiben fest. Strg+Z nimmt die letzte Korrektur der Nacht zurück. Änderungen gelten bis zum Schließen oder zur Neuanalyse. Als CSV sichern.\n\nDoppelklick vergrößert ein Teilfenster. Esc stellt die Übersicht wieder her.\n\nStrg oder Umschalt wählt mehrere Tabellenzeilen. Alle zeigt die gesamte Nacht. Glatte Marken (≈) sind Schätzungen. Nur Messungen lässt Lücken frei.\n\nDatei → FITS / JPG laden prüft das WCS. ASTAP löst fehlende Koordinaten auf einer Kopie. Ohne gültige Lösung bleiben die astrometrischen Berechnungen gesperrt. Ab vier gelösten Bildern startet die Struktursuche automatisch. Struktursuche öffnet die Parameter für Bildzeiten, Projektion und Wind. Ergebnis holt die letzte Auswertung zurück. Für eine Serienanalyse sind FITS mit Aufnahmezeiten und Startzentrum nötig.')
     def level(self,*args):
         for s,v in zip(self.levels,args):s.set(v)
         self.frame()
@@ -206,7 +208,7 @@ class Desk(SeriesUI,PointEditor):
         if self.tracks:self.tree.selection_set(next(iter(self.tracks)))
         self.load(self.meta[t]['n'])
         self.selection()
-        self.status.config(text='  SWAN · X09 · '+self.meta[t]['utc']+'   |   Punkt ziehen · Strg+Z zurück · Strg / Umschalt für mehrere Spuren · Doppelklick für Vollbild · Esc zurück')
+        self.status.config(text='  SWAN · X09 · '+self.meta[t]['utc']+'   |   Film · ziehen, Umschalt+Klick setzen, Rechtsklick löschen · Strg+Z zurück · Strg+S sichern · Doppelklick für Vollbild · Esc zurück')
     def load(self,n=None):
         self.stop()
         if self.custom:return
@@ -312,17 +314,16 @@ class Desk(SeriesUI,PointEditor):
             else:self.info.insert('end','\nKeine astrometrischen Berechnungen möglich.')
         else:
             unit=self.data[self.tag].get('units','km/s')
-            if not self.tracks and self.tag!='Eigene':self.info.insert('end','Keine messbare Spur am 28. September.')
+            if not self.tracks:self.info.insert('end','Keine ausreichend lange Spur.\n')
             for k in keys:
                 if k not in self.tracks:continue
                 _,n,v,se,g,sg,d,r,rg=self.tracks[k]['row']
                 self.info.tag_configure(k,foreground=self.colors[k],font=('Segoe UI',12,'bold'))
                 self.info.insert('end',k+(' · Knick' if 'K' in k else ' · Verdichtung')+'\n',k)
                 self.info.insert('end',f'{n} Einzelbilder\n{fmt(v)} ± {fmt(se)} {unit}\nGruppe {fmt(g)} ± {fmt(sg)}\nΔ {fmt(d)} · Axial {fmt(r)} {unit}\n\n')
+                self.info.insert('end',summary(self.tracks[k],unit=='″/min')+'\n')
             if self.tag=='Eigene':self.describe_result()
-            elif self.tag=='18':self.info.insert('end','104 Original-FITS · 104 ASTAP-Lösungen. 18K+1 und 18V2 sind wiedererkennbar. 18K−3 ergibt auf 30 gemeinsamen Bildern 55,93 km/s. Seine Fortsetzung ist unsicher. 18K+4 und 18K+5 sind vorläufig. 16–18 sind neue Kandidaten. Axial setzt eine radiale Bewegung voraus. Sonnenwind bei der Erde 501 km/s.')
-            else:self.info.insert('end','Axial entlang der Sonnengegenrichtung. Die Suche folgte den Gruppenspuren. Keine unabhängige Bestätigung.\n\nWind bei der Erde '+str(self.wind[self.tag]['wind'])+' km/s')
-            self.frame()
+            else:self.info.insert('end',self.data[self.tag].get('note','')+'\nAxial setzt radiale Bewegung voraus. Sonnenwind bei der Erde '+str(self.wind[self.tag]['wind'])+' km/s. Helle gestrichelte Kurve · Parabel. Rosa · zwei Abschnitte.')
         self.info.config(state='disabled');self.plot()
     def plot(self):
         self.targets=[]
@@ -346,6 +347,10 @@ class Desk(SeriesUI,PointEditor):
             label(32,30+f*h,fmt((y1-(y1-y0)*f)/(1 if angular else 1000)))
             label(68+f*w,h+45,fmt((x0+(x1-x0)*f)/60))
         for q in qs:
+            if len(qs)==1:
+                model=assess(q,angular)
+                for name,col in [('curve','#cbefff'),('broken','#ff92bb')]:
+                    if name in model:c.create_line(*[v for p in model[name] for v in xy(p)],fill=col,width=2,dash=(3,3))
             for a in ['b','a']:
                 color='#ffc266' if len(qs)==1 and a=='b' else self.colors[q['row'][0]]
                 if q['l'+a]:c.create_line(*[v for p in q['l'+a] for v in xy(p)],fill=color,width=2,dash=(7,5) if a=='b' else ())
